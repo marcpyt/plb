@@ -1,0 +1,47 @@
+/* Tryb online */
+#netBox button{padding:7px 6px;font-size:13px;font-weight:650;border:1px solid #465651;background:#20302d}
+#netBox button:hover{border-color:var(--hot)}
+#netBox button[aria-pressed=true]{color:#ffaf74;border-color:var(--hot);background:#402d20}
+#netBox{display:none;margin:0 0 14px;padding:10px 12px;border:1px solid #465651;border-radius:8px;background:#0f1a1a}
+body.online #netBox{display:block}
+#netStatus{margin:0 0 6px;font-size:13px;font-weight:650;color:#9be36b}
+#netList{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.6}
+#netList li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer}
+#netList li.me{color:#ffd27a;font-weight:700;cursor:default}
+#netList li.away{opacity:.75}
+#netList li span,#standings li span{opacity:.75;font-size:.92em;margin-left:auto;font-variant-numeric:tabular-nums}
+#netList i,#standings i{border-radius:50%;width:10px;height:10px;display:inline-block;flex:none}
+body.online #standings{list-style:none;padding:8px 12px;}
+body.online #standings li{display:flex;align-items:center;gap:6px}
+body.online #standings li.away{opacity:.7}
+body.online #standings small{opacity:.8}
+#micBtn{display:none;pointer-events:none;position:absolute;left:14px;bottom:18px;padding:8px 14px;font-size:15px;
+  background:#00000073;border:1px solid #ffffff4d;border-radius:18px;user-select:none;-webkit-user-select:none;touch-action:none}
+body.online #micBtn{display:block}
+#micBtn.live{background:#2f8a3ccc;border-color:#9be36b}
+#micBtn:not(.live){opacity:.6;background:#8a2f2fcc}
+#micBtn.speaking{box-shadow:0 0 0 3px #9be36b88}
+body.touch.online #micBtn{left:auto;right:14px;bottom:auto;top:200px}
+#netLabels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.netLabel{position:absolute;left:0;top:0;padding:2px 8px;border-radius:6px;background:#000000a0;color:#fff;
+  font:700 14px system-ui,Segoe UI,sans-serif;white-space:nowrap;transform-origin:50% 100%;text-shadow:0 1px 2px #000}
+body:has(#menu:not(.hidden)) #netLabels{display:none}
+@media (height<=560px) and (orientation:landscape){#netBox{padding:6px 8px;margin-bottom:8px}#micBtn{bottom:10px;padding:4px 10px;font-size:13px}}
+#netMic{margin:8px 0 0;font-size:13px;font-weight:650}
+#netMic.on{color:#9be36b}
+#netMic.asking,#netMic.idle{color:#ffc23a}
+#netMic.error{color:#ff7a6a}
+#netInApp{margin:0 0 8px;padding:8px 10px;border-radius:6px;background:#5a2a1c;color:#ffd9c8;font-size:13px;line-height:1.4}
+#netList em,#standings em{font-style:normal;font-size:11px;font-weight:650;padding:1px 6px;border-radius:9px;background:#ffffff14;color:#cfd8d4;white-space:nowrap}
+#netList em.bad{background:#7a2a1c;color:#ffd0c0}
+#netList em.mic.on,#standings em.mic.on{color:#9be36b}
+#netList em.mic.asking,#netList em.mic.idle,#standings em.mic.asking,#standings em.mic.idle{color:#ffc23a}
+#netList em.mic.denied,#netList em.mic.none,#netList em.mic.http,#standings em.mic.denied,#standings em.mic.none,#standings em.mic.http{background:#7a2a1c;color:#ffd0c0}
+#standings em{padding:0 4px;font-size:10px}
+#outside{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:#0a120ae8;color:#fff;font-family:system-ui,Segoe UI,sans-serif;text-align:center}
+#outside div{max-width:420px;padding:22px;border:1px solid #ffffff33;border-radius:14px;background:#142120}
+#outside b{font-size:22px}
+#outside p{font-size:15px;line-height:1.45;opacity:.85}
+#outside a.big{display:block;margin:14px 0 10px;padding:14px;border-radius:10px;background:#d9531e;color:#fff;font-size:18px;font-weight:700;text-decoration:none}
+#outside button{width:100%;padding:10px;font-size:14px}
+#netList em.relay{background:#1c4a7a;color:#cfe4ff}
