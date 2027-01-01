@@ -95,7 +95,7 @@ import { radomRoute } from "./radom.js?v=plb1";
 import { laskRoute } from "./lask.js?v=plb1";
 import { laskMesh } from "./laskmesh.js?v=plb1";
 import { axleSetup, makeAxles, syncWheels, buildSuspension } from "./suspension.js?v=plb1";
-import { setupShowroom } from "./showroom.js?v=plb1";
+import { setupShowroom } from "./showroom.js?v=plb2";
 import { createNet } from "./net.js?v=plb1";
 // Ustawienia prywatności mogą wyłączać pamięć przeglądarki.
 const preferences = {
@@ -204,6 +204,7 @@ var trackConfig = {...trackInfo,key:activeKey,reverse:reverseMode},
   };
 Object.keys(tireSpecs);
 // Własności brył kolizyjnych i układów napędowych. Odległości w metrach, moc w watach (1 KM = 735,5 W).
+// Moc: 6 KM na każde 100 kg masy, więc wszystkie pojazdy mają ten sam stosunek mocy do masy.
 // launch = siła napędowa przy ruszaniu ≈ 0,95 g · masa, powyżej ogranicza ją moc.
 var vehicleSpecs = {
   barracuda: {
@@ -218,7 +219,7 @@ var vehicleSpecs = {
     vmax: 30,
     drive: `rwd`,
     noReverse: !0,
-    power: 73550, // 100 KM
+    power: 26478, // 36 KM
     launch: 5600,
     eye: { x: 0, y: 0.38, z: 0.17 },
     col: { hx: 0.72, hy: 0.3, hz: 1.5, y: -0.2, z: -0.15 },
@@ -235,7 +236,7 @@ var vehicleSpecs = {
     mass: 900,
     vmax: 29.5,
     drive: `rwd`,
-    power: 235360, // 320 KM
+    power: 39717, // 54 KM
     launch: 8400,
     eye: { x: 0.273, y: 0.29, z: 0.006 },
     col: { hx: 0.72, hy: 0.3, hz: 1.55, y: -0.2, z: -0.12 },
@@ -252,7 +253,7 @@ var vehicleSpecs = {
     mass: 600,
     vmax: 29.5,
     drive: `awd`,
-    power: 38e3,
+    power: 26478, // 36 KM
     launch: 5300,
     eye: { x: 0.27, y: 0.34, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.55, y: -0.2, z: -0.12 },
@@ -269,7 +270,7 @@ var vehicleSpecs = {
     mass: 600,
     vmax: 30,
     drive: `rwd`,
-    power: 102970, // 140 KM
+    power: 26478, // 36 KM
     launch: 5600,
     eye: { x: 0.26, y: 0.34, z: -0.22 },
     col: { hx: 0.72, hy: 0.3, hz: 1.5, y: -0.2, z: -0.14 },
@@ -286,7 +287,7 @@ var vehicleSpecs = {
     mass: 800,
     vmax: 30,
     drive: `rwd`,
-    power: 132390, // 180 KM
+    power: 35304, // 48 KM
     launch: 7500,
     eye: { x: 0, y: 0.4, z: -0.22 },
     col: { hx: 0.72, hy: 0.3, hz: 1.45, y: -0.2, z: -0.14 },
@@ -303,7 +304,7 @@ var vehicleSpecs = {
     mass: 1000,
     vmax: 30,
     drive: `rwd`,
-    power: 198585, // 270 KM
+    power: 44130, // 60 KM
     launch: 9300,
     eye: { x: 0.27, y: 0.34, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.13 },
@@ -320,7 +321,7 @@ var vehicleSpecs = {
     mass: 820,
     vmax: 30.5,
     drive: `awd`,
-    power: 191230, // 260 KM
+    power: 36187, // 49,2 KM
     launch: 7600,
     eye: { x: 0, y: 0.4, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.14 },
@@ -337,7 +338,7 @@ var vehicleSpecs = {
     mass: 1200,
     vmax: 30,
     drive: `awd`,
-    power: 176520, // 240 KM
+    power: 52956, // 72 KM
     launch: 11200,
     eye: { x: 0.27, y: 0.34, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.14 },
@@ -354,7 +355,7 @@ var vehicleSpecs = {
     mass: 880,
     vmax: 30,
     drive: `rwd`,
-    power: 139745, // 190 KM
+    power: 38834, // 52,8 KM
     launch: 8200,
     eye: { x: 0.27, y: 0.34, z: -0.22 },
     col: { hx: 0.76, hy: 0.3, hz: 1.55, y: -0.2, z: -0.14 },
@@ -372,7 +373,7 @@ var vehicleSpecs = {
     vmax: 30,
     drive: `rwd`,
     noReverse: !0,
-    power: 176520, // 240 KM
+    power: 26478, // 36 KM
     launch: 5600,
     eye: { x: 0, y: 0.4, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.15 },
@@ -389,7 +390,7 @@ var vehicleSpecs = {
     mass: 880,
     vmax: 30.5,
     drive: `awd`,
-    power: 235360, // 320 KM
+    power: 38834, // 52,8 KM
     launch: 8200,
     eye: { x: 0.29, y: 0.33, z: -0.12 },
     col: { hx: 0.76, hy: 0.3, hz: 1.68, y: -0.2, z: 0 },
@@ -406,7 +407,7 @@ var vehicleSpecs = {
     mass: 700,
     vmax: 30,
     drive: `rwd`,
-    power: 132390, // 180 KM
+    power: 30891, // 42 KM
     launch: 6500,
     eye: { x: 0.28, y: 0.27, z: -0.22 },
     col: { hx: 0.72, hy: 0.3, hz: 1.42, y: -0.2, z: -0.03 },

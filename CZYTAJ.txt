@@ -458,3 +458,18 @@ Przy wymianie źródeł LAZ użyj nowego katalogu roboczego, ponieważ pierwszy
 skrypt korzysta z pamięci podręcznej pointsROK.npy. Wynikowe tekstury,
 model terenu, oś i drzewa znajdują się w dist. Moduł laskmesh.js przygotowuje
 siatkę wyświetlaną w grze. Pełne źródła pomiarowe pozostają w Geoportalu.
+
+MASY I MOCE
+
+Moc każdego pojazdu to 6 KM na każde 100 kg masy, więc wszystkie mają ten
+sam stosunek mocy do masy: Barachłuda, Śruba, Luki i Pawol 600 kg 36 KM,
+Jarecki 700 kg 42 KM, Wiktorowóz 800 kg 48 KM, CVT MT 820 kg 49,2 KM,
+Tomalowóz i Kaimek 880 kg 52,8 KM, Padlina 900 kg 54 KM, Bujak ST4 1000 kg
+60 KM, Bąkowóz 1200 kg 72 KM. Siła przy ruszaniu to 0,95 g · masa, a powyżej
+ogranicza ją moc. Napęd 4x4 mają CVT MT, Pawol, Kaimek i Bąkowóz.
+
+REPOZYTORIUM
+
+Katalog dist/data (ranking, sekret podpisu wyników, adresy IP w limicie
+zapytań) i plik dist/mp-config.php (hasło TURN) nie trafiają do repozytorium
+GitHub (.gitignore). Wzór ustawień TURN jest w dist/mp-config.example.php.

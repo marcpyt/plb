@@ -192,7 +192,7 @@ export function setupShowroom({ renderer, scene, garage, order, state, cars, vis
     el("srStats").textContent =
       (selectedKey === "st4" ? "Nr 313  ·  " : "") + spec.mass +
       " kg  ·  " +
-      Math.round(spec.power / 735.5) +
+      (spec.power / 735.5).toLocaleString("pl-PL", { maximumFractionDigits: 1 }) +
       " KM  ·  " +
       (spec.drive === "awd" ? "4x4" : "napęd na tył") +
       "  ·  Rozstaw osi " +
