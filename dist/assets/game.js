@@ -86,17 +86,19 @@ import {
   yl,
   yt,
 } from "./engine.js";
-import { route } from "./route.js?v=plb1";
-import { mxRoute } from "./stanislawka.js?v=plb1";
-import { dakarRoute } from "./dakar.js?v=plb1";
-import { createTrack } from "./terrain.js?v=plb1";
-import { olszyna2Route } from "./olszyna2.js?v=plb1";
-import { radomRoute } from "./radom.js?v=plb1";
-import { laskRoute } from "./lask.js?v=plb1";
-import { laskMesh } from "./laskmesh.js?v=plb1";
-import { axleSetup, makeAxles, syncWheels, buildSuspension } from "./suspension.js?v=plb1";
-import { setupShowroom } from "./showroom.js?v=plb2";
-import { createNet } from "./net.js?v=plb1";
+import { route } from "./route.js?v=klapowo1";
+import { mxRoute } from "./stanislawka.js?v=klapowo1";
+import { dakarRoute } from "./dakar.js?v=klapowo1";
+import { createTrack } from "./terrain.js?v=klapowo1";
+import { olszyna2Route } from "./olszyna2.js?v=klapowo1";
+import { radomRoute } from "./radom.js?v=klapowo1";
+import { laskRoute } from "./lask.js?v=klapowo1";
+import { klapowoRoute } from "./klapowo.js?v=klapowo1";
+import { courseKey } from "./directions.js?v=klapowo1";
+import { laskMesh } from "./laskmesh.js?v=klapowo1";
+import { axleSetup, makeAxles, syncWheels, buildSuspension } from "./suspension.js?v=klapowo1";
+import { setupShowroom } from "./showroom.js?v=klapowo1";
+import { createNet } from "./net.js?v=klapowo1";
 // Ustawienia prywatności mogą wyłączać pamięć przeglądarki.
 const preferences = {
   getItem(key) {
@@ -123,6 +125,8 @@ const tracks = {
     region:"Dolny Śląsk  ·  2017", credit:"Układ z 2017 r. według szkicu · ortofotomapa i NMT 2016, skan LiDAR 2021 © GUGiK"},
   lask: {key:"lask", name:"Wrak Race Łask", roadHalf:3.85, data:laskRoute,
     region:"Torfianka  ·  Łódzkie", credit:"Torfianka · ortofotomapa i północny nawrót 2018 · LiDAR 2024 © GUGiK · siatka toru 25 cm"},
+  klapowo: {key:"klapowo", name:"Wylewisko Klapowo", roadHalf:3.85, data:klapowoRoute,
+    region:"Klapowo  ·  2024", credit:"Ortofotomapa i LiDAR 2024 © GUGiK · siatka 25 cm · wydłużony północny nawrót według szkicu"},
   radom: {key:"radom", name:"Radom", roadHalf:3.58, data:radomRoute,
     region:"Mazowsze  ·  2017", credit:"Trasa według szkicu gracza · ortofotomapa, NMT i wysokości koron drzew z LiDAR 2017 © GUGiK"},
   dakar: {key:"dakar", name:"Dakar Drift", roadHalf:3.65, data:dakarRoute,
@@ -141,6 +145,8 @@ const trackQuery = new URLSearchParams(location.search).get("tor") || preference
   isO2 = baseKey === "olszyna2",
   isRadom = baseKey === "radom",
   isLask = baseKey === "lask",
+  isKlapowo = baseKey === "klapowo",
+  highDetail = isLask || isKlapowo,
   gridCells = trackInfo.data.cells || 440,
   gridSize = gridCells + 1,
   gridArea = gridSize*gridSize,
@@ -149,7 +155,7 @@ const trackQuery = new URLSearchParams(location.search).get("tor") || preference
 document.getElementById("loading").textContent = "Wczytywanie · " + trackInfo.name + " · " + directionLabel;
 var terrainStep = trackInfo.data.size/gridCells,
   roadHalfWidth = 6.5,
-  routeSamples = isLask ? 900 : isO2 ? 1600 : isRadom ? 1400 : 1000;
+  routeSamples = isKlapowo ? 1200 : isLask ? 900 : isO2 ? 1600 : isRadom ? 1400 : 1000;
 function t5(e, t) {
   let n = Math.imul(e, 374761393) ^ Math.imul(t, 668265263);
   return (((n = Math.imul(n ^ (n >>> 13), 0x4bf19f61)) ^ (n >>> 16)) >>> 0) / 4294967296;
@@ -175,7 +181,10 @@ function r5(e, t, n = 4) {
   for (let s = 0; s < n; s++) ((r += n5(e * a, t * a) * i), (o += i), (i *= 0.5), (a *= 2));
   return r / o;
 }
-var trackConfig = {...trackInfo,key:activeKey,reverse:reverseMode},
+// Adres i menu opisują wybrany kierunek. Ranking i pokoje zachowują
+// dotychczasowe klucze fizycznego przebiegu, także dla starszych klientów.
+const physicalKey = courseKey(activeKey);
+var trackConfig = {...trackInfo,key:physicalKey,reverse:physicalKey.endsWith("_rev")},
   tireSpecs = {
     bighorn: {
       key: `bighorn`,
@@ -848,7 +857,7 @@ var difficultyPresets = {
         return;
       }
       let n = this.track.P,
-        r = Math.max(6, Math.round((isMX || isLask || isRadom ? 13 : isO2 ? 15 : 26) / this.track.spacing)),
+        r = Math.max(6, Math.round((isMX || highDetail || isRadom ? 13 : isO2 ? 15 : 26) / this.track.spacing)),
         i = 1e18,
         a = this.idx;
       for (let o = -r; o <= r; o++) {
@@ -899,7 +908,7 @@ var difficultyPresets = {
         s = r.speed,
         c = r.forward(),
         l = Math.atan2(c.x, c.z),
-        u = Math.round(((isMX || isLask || isRadom ? 5.3 : isO2 ? 5.8 : 7) + Math.abs(s) * a.look) / i.spacing),
+        u = Math.round(((isMX || highDetail || isRadom ? 5.3 : isO2 ? 5.8 : 7) + Math.abs(s) * a.look) / i.spacing),
         d = Math.sin(this.t * 0.35 + this.seed * 2.1) * a.noise * 1.6,
         f = (this.lane + d) * Math.min(1, roadHalfWidth / 6.5);
       for (let e of this.jumpAt) {
@@ -5316,7 +5325,7 @@ var oT = new P(-0.5, 0.8, 0.35).normalize(),
       [2.5, 0.16],
     ])
       for (let r of [-0.85, 0.85]) {
-        ((i.strokeStyle = `rgba(0,0,0,${isLask ? t*.24 : t})`), (i.lineWidth = 0.38 * n), i.beginPath());
+        ((i.strokeStyle = `rgba(0,0,0,${highDetail ? t*.24 : t})`), (i.lineWidth = 0.38 * n), i.beginPath());
         for (let t = 0; t <= routeSamples; t++) {
           let n = raceTrack.P[t % routeSamples],
             a = raceTrack.T[t % routeSamples],
@@ -5420,8 +5429,12 @@ function cT(e, t, n, r) {
   }
   return i / o;
 }
+// Staw przy pierwszym nawrocie. Współrzędne w lokalnym układzie toru.
+function inPond(x,z) {
+  return ((x-15)/13)**2+((z-92)/10)**2<1;
+}
 var terrainMesh = (function () {
-  const dense = isLask && bw ? laskMesh(raceTrack) : null;
+  const dense = highDetail && bw ? laskMesh(raceTrack) : null;
   let a = new es();
   if (dense) {
     a.setAttribute("position",new lo(dense.positions,3));
@@ -5606,7 +5619,7 @@ uniform sampler2D uDetail; uniform sampler2D uRuts; uniform sampler2D uGravel; v
         ${isMX ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.99,1.04,.94), diffuseColor.rgb*vec3(.30,.23,.17)+vec3(.205,.125,.061),vRoad);" : ""}
         ${isO2 ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.09,1.08,.96), min(diffuseColor.rgb,vec3(.58,.51,.42))*.23+vec3(.213,.14,.079),vRoad);" : ""}
         ${isRadom ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.98,1.04,.98), min(diffuseColor.rgb,vec3(.51,.42,.33))*.29+vec3(.198,.128,.077),vRoad);" : ""}
-        ${isLask ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.05,1.10,1.01),min(diffuseColor.rgb,vec3(.49,.43,.37))*.38+vec3(.158,.099,.063),vRoad);" : ""}
+        ${highDetail ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.05,1.10,1.01),min(diffuseColor.rgb,vec3(.49,.43,.37))*.38+vec3(.158,.099,.063),vRoad);" : ""}
         diffuseColor.rgb *= mix(dOff, dRoad, vRoad);
         float rut = texture2D(uRuts, vMapUv).a;                                     // koleiny i ślady opon
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.46, 0.40), rut);`,
@@ -5799,8 +5812,8 @@ function fT(e, t, n, r = 30) {
     d = Sw ? (vw ? 1e3 : 1600) : 900,
     f = 0;
   for (; !raceTrack.data.trees && s.length < d && f++ < d * 60;) {
-    let t = (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205),
-      n = (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205);
+    let t = (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205),
+      n = (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205);
     if (raceTrack.distAt(t, n) < roadHalfWidth + (Sw ? 3 : 5.5)) continue;
     let r = Sw ? Sw(t, n) : 1;
     if (!r && !(Sw && e() < 0.004)) continue;
@@ -5811,8 +5824,8 @@ function fT(e, t, n, r = 30) {
       dT.push({ type: `tree`, x: t, y: o, z: n, r: 0.22 * a, h: 3 * a }));
   }
   for (f = 0; !raceTrack.data.trees && c.length < (Sw ? 700 : 300) && f++ < 4e4;) {
-    let t = (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205),
-      n = (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205);
+    let t = (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205),
+      n = (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205);
     if (raceTrack.distAt(t, n) < roadHalfWidth + 2.5) continue;
     let r = Sw ? Sw(t, n) : 0,
       i = Sw ? Sw(t + 8, n) || Sw(t - 8, n) || Sw(t, n + 8) || Sw(t, n - 8) : 1;
@@ -5827,32 +5840,33 @@ function fT(e, t, n, r = 30) {
         c.push({x,y,z,s:height/1.94});
         continue;
       }
-      const kind = e() < (isLask ? .74 : isRadom ? .53 : isO2 ? .77 : .91) ? "birch" : "pine";
+      const kind = e() < (highDetail ? .74 : isRadom ? .53 : isO2 ? .77 : .91) ? "birch" : "pine";
       const size = Math.min(1.86, Math.max(.63,height/9.3*(.93+.26*e())));
       s.push({x,y,z,s:size,kind,height});
       dT.push({type:"tree",x,y,z,r:(kind==="birch" ? .16 : .23)*size,h:Math.max(3,.58*height)});
     }
   }
   for (f = 0; l.length < (vw ? 900 : 2200) && f++ < 6e4;) {
-    let t = (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205),
-      n = (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205);
+    let t = (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205),
+      n = (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205);
     raceTrack.distAt(t, n) < roadHalfWidth + 1.5 ||
       (Sw && !Sw(t, n)) ||
       l.push({ x: t, y: raceTrack.heightAt(t, n), z: n, s: 0.6 + e() * 0.7 });
   }
-  let p = isLask ? (vw ? 7600 : 25000) : vw ? 14e3 : 5e4;
+  let p = highDetail ? (vw ? 7600 : 25000) : vw ? 14e3 : 5e4;
   for (f = 0; u.length < p && f++ < p * 8;) {
     let t = e() < 0.65,
       n = Math.floor(e() * routeSamples),
       r = raceTrack.P[n],
-      i = t ? r.x + (e() * 2 - 1) * 40 : (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205),
-      a = t ? r.z + (e() * 2 - 1) * 40 : (e() * 2 - 1) * (isLask ? mapHalf-16:isO2 ? 253:205);
+      i = t ? r.x + (e() * 2 - 1) * 40 : (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205),
+      a = t ? r.z + (e() * 2 - 1) * 40 : (e() * 2 - 1) * (highDetail ? mapHalf-16:isO2 ? 253:205);
     (isDakar && (a < -155 || a > Math.max(49, 69 + i*.31))) ||
       (isMX && a < -166) ||
       (isRadom && xw && xw(i,a).r > .255) ||
+      (isKlapowo && (inPond(i,a) || (xw && xw(i,a).r>.29))) ||
       (isLask && ((xw && xw(i,a).r > .27) || (a>0 && i>4))) ||
-      Math.abs(i) > (isLask ? mapHalf-17:isMX ? 248:isO2 ? 258:210) ||
-      Math.abs(a) > (isLask ? mapHalf-17:isMX ? 248:isO2 ? 258:210) ||
+      Math.abs(i) > (highDetail ? mapHalf-17:isMX ? 248:isO2 ? 258:210) ||
+      Math.abs(a) > (highDetail ? mapHalf-17:isMX ? 248:isO2 ? 258:210) ||
       raceTrack.distAt(i, a) < roadHalfWidth + 0.7 ||
       (Sw && Sw(i, a) && e() < 0.85) ||
       u.push({ x: i, y: raceTrack.heightAt(i, a) - 0.03, z: a, s: 0.8 + e() * 0.6 });
@@ -5972,8 +5986,9 @@ var crowd = (() => {
       raceTrack.distAt(u, d) < roadHalfWidth + 1.8 ||
       fT(u, d, a) < roadHalfWidth + 2.5 ||
       (Sw && Sw(u, d)) ||
-      Math.abs(u) > (isLask ? mapHalf-17:isO2 ? 248:200) ||
-      Math.abs(d) > (isLask ? mapHalf-17:isO2 ? 248:200)
+      (isKlapowo && inPond(u,d)) ||
+      Math.abs(u) > (highDetail ? mapHalf-17:isO2 ? 248:200) ||
+      Math.abs(d) > (highDetail ? mapHalf-17:isO2 ? 248:200)
     )
       continue;
     let f = 2 + Math.floor(e() * 5);
@@ -6056,7 +6071,7 @@ var crowd = (() => {
   let i = r.getContext(`2d`);
   for (let e = 0; e < 16; e++)
     for (let t = 0; t < 2; t++)
-      ((i.fillStyle = (e + t) % 2 ? `#111` : (isMX||isLask||isRadom||isO2 ? `#ffd939` : `#fff`)), i.fillRect(e * 16, t * 16, 16, 16));
+      ((i.fillStyle = (e + t) % 2 ? `#111` : (isMX||highDetail||isRadom||isO2 ? `#ffd939` : `#fff`)), i.fillRect(e * 16, t * 16, 16, 16));
   let a = new I(
     n,
     new gs({
@@ -6098,7 +6113,7 @@ var crowd = (() => {
     raceScene.add(l));
 }
 // Tablice, brama i opony oznaczają wybrany wariant trasy. Detale umowne.
-if (isDakar || isMX || isLask || isRadom || isO2) {
+if (isDakar || isMX || highDetail || isRadom || isO2) {
   const panel=(width,height,paint)=>{
     const canvas=document.createElement("canvas");
     canvas.width=width;canvas.height=height;
@@ -6126,6 +6141,12 @@ if (isDakar || isMX || isLask || isRadom || isO2) {
       ctx.fillStyle="#ff903f";ctx.fillText("MOTOPARK II",1128,117,390);
       ctx.font="bold 36px Arial";ctx.fillStyle="#ffda40";
       ctx.fillText("S T A R T   /   M E T A      ·      2 0 1 7",900,163);
+    }else if(isKlapowo) {
+      ctx.font="italic 900 106px Arial";
+      ctx.fillStyle="#fff6e8";ctx.fillText("WYLEWISKO",717,117,496);
+      ctx.fillStyle="#ff9745";ctx.fillText("KLAPOWO",1191,117,392);
+      ctx.font="bold 34px Arial";ctx.fillStyle="#ffda40";
+      ctx.fillText("S T A R T    /    M E T A",900,163);
     }else if(isLask) {
       ctx.font="italic 900 110px Arial";ctx.fillStyle="#fff6e8";ctx.fillText("WRAK RACE",800,117,612);
       ctx.fillStyle="#ff9745";ctx.fillText("ŁASK",1256,117,245);
@@ -6163,7 +6184,7 @@ if (isDakar || isMX || isLask || isRadom || isO2) {
       ctx.beginPath();ctx.moveTo(left,17);ctx.lineTo(left+68,17);ctx.lineTo(left+148,112);ctx.lineTo(left+68,207);ctx.lineTo(left,207);ctx.lineTo(left+79,112);ctx.closePath();ctx.fill();
     }
   }));
-  if(isMX || isLask || isRadom || isO2){
+  if(isMX || highDetail || isRadom || isO2){
     // Po obu stronach wjazdu przebieg pętli sygnalizują kierunkowe strzałki na nawierzchni.
     const arrow=panel(256,256,ctx=>{
       ctx.fillStyle="#ffdd4c";ctx.strokeStyle="#372a1d";ctx.lineWidth=9;
@@ -6172,7 +6193,7 @@ if (isDakar || isMX || isLask || isRadom || isO2) {
       ctx.closePath();ctx.stroke();ctx.fill();
     });
     arrow.transparent=true;arrow.depthWrite=false;arrow.polygonOffset=true;arrow.polygonOffsetFactor=-3;
-    for(const k of (isLask?[10,24,routeSamples-11]:isO2?[8,20,routeSamples-13]:isRadom?[8,17,28,routeSamples-15]:[10,18,29,routeSamples-16])){
+    for(const k of (highDetail?[10,24,routeSamples-11]:isO2?[8,20,routeSamples-13]:isRadom?[8,17,28,routeSamples-15]:[10,18,29,routeSamples-16])){
       const p=raceTrack.P[k],t=raceTrack.T[k],geom=new ld(2.15,3.8,10,20);
       const positions=geom.attributes.position;
       for(let j=0;j<positions.count;j++){
@@ -6224,6 +6245,13 @@ if (isDakar || isMX || isLask || isRadom || isO2) {
       stack(x,z,Math.abs(n)%4<2);
     }
   }
+  if(isKlapowo){
+    // Wskaż główny przejazd na rozjazdach przy stawie i przy starej pętli.
+    for(const [x0,z0,x1,z1] of raceTrack.data.dividers){
+      const count=Math.ceil(Math.hypot(x1-x0,z1-z0)/.79);
+      for(let j=0;j<=count;j++)stack(x0+(x1-x0)*j/count,z0+(z1-z0)*j/count,j%4<2);
+    }
+  }
   if(isLask){
     // Wąski pas pośrodku równoległych odnóg i beczki opon na łukach.
     for(let k=0;k<routeSamples;k+=4){
@@ -6238,7 +6266,7 @@ if (isDakar || isMX || isLask || isRadom || isO2) {
       }
     }
   }
-  if(isDakar || isO2 || isLask)for(const sign of [-1,1]){
+  if(isDakar || isO2 || highDetail)for(const sign of [-1,1]){
     for(let j=-1;j<=1;j++){
       const offset=sign*(roadHalfWidth+1.23);
       stack(first.x+offset*facing.z+facing.x*.78*j,first.z-offset*facing.x+facing.z*.78*j,true);
@@ -6259,7 +6287,7 @@ if (isDakar || isMX || isLask || isRadom || isO2) {
     const board=new I(new ld(2.4,1.05),chevrons[turn>0?1:0]);
     board.position.set(x,y+1.64,z);board.rotation.y=Math.atan2(from.x-x,from.z-z);raceScene.add(board);
     posts.push([x,y+.72,z]);
-    if(isDakar || (isLask && curve>.045) || ((isRadom || isO2) && curve>.063))for(let k=-3;k<=3;k++)stack(x+t.x*k*.8,z+t.z*k*.8,k%2===0);
+    if(isDakar || (highDetail && curve>.045) || ((isRadom || isO2) && curve>.063))for(let k=-3;k<=3;k++)stack(x+t.x*k*.8,z+t.z*k*.8,k%2===0);
   }
   const poles=new il(new uu(.09,1.76,.09),new L({color:0x96928a}),posts.length);
   const tires=new il(new fu(.385,.39,.206,16),new L({roughness:.92}),rubber.length);
@@ -6508,6 +6536,20 @@ function buildFarms(){
   raceScene.add(mesh);
 }
 if(isMX)buildFarms();
+if (isKlapowo) {
+  // Brzeg wyznaczony z ortofotomapy, poziom wody z gruntu wokół niecki.
+  const {shore,level}=raceTrack.data.pond;
+  const mesh=new es(), xyz=[];
+  for(let i=0;i<shore.length;i++){
+    const [x,z]=shore[i], [u,v]=shore[(i+1)%shore.length];
+    xyz.push(15,level,92,u,level,v,x,level,z);
+  }
+  mesh.setAttribute("position",new lo(new Float32Array(xyz),3));
+  mesh.computeVertexNormals();
+  const water=new I(mesh,new L({color:0x617969,roughness:.27,metalness:.1,side:2,transparent:true,opacity:.88}));
+  water.receiveShadow=true;
+  raceScene.add(water);
+}
 if (isLask) {
   // Łask, Torfianka. Rzuty z ortofotomapy 2018, wysokości hal oszacowane ze skanu.
   // Sama scenografia. Pojazdy za ogrodzeniem i tor kolejowy nie mają brył kolizji.
@@ -6760,7 +6802,7 @@ var gridCount = onlineMode ? 1 : vehicleKeys.length,
     const row=Math.floor(e/2);
     if(isMX) return -Math.min(raceTrack.approach.steps-2, Math.round((20+7.25*row)/raceTrack.spacing));
     if(isRadom) return radomGridIndex(row);
-    if(isLask) return -Math.round((4.8+6.35*row)/raceTrack.spacing);
+    if(highDetail) return -Math.round((4.8+6.35*row)/raceTrack.spacing);
     if(isOlszyna) return -(3+6*row);
     if(isO2) return -Math.round((6.3+6.6*row)/raceTrack.spacing);
     return -(8+7*row);
@@ -7580,7 +7622,7 @@ uO.width = uO.height = 180;
 {
   let e = uO.getContext(`2d`);
   if (
-    ((e.lineWidth = isMX||isRadom?2.75:isLask?3.4:isO2?3.05:5), (e.lineJoin = `round`), (e.strokeStyle = `rgba(255,255,255,.83)`), e.beginPath(), bw)
+    ((e.lineWidth = isMX||isRadom?2.75:highDetail?3.4:isO2?3.05:5), (e.lineJoin = `round`), (e.strokeStyle = `rgba(255,255,255,.83)`), e.beginPath(), bw)
   ) {
     let t = raceTrack.data.size,
       n = bw.width / t;
@@ -8007,19 +8049,19 @@ function trackPicker(){
     svg.append(start);
     button.querySelector("b").textContent=Math.round(curve.getLength()).toLocaleString("pl-PL")+" m";
     button.setAttribute("aria-pressed",key===baseKey);
-    button.onclick=()=>loadCourse(key,reverseMode);
+    button.onclick=()=>loadCourse(key,key===baseKey && reverseMode);
   }
 }
 trackPicker();
 function addRoutePreview(){
   const view=mw("routePreview"),c=view.getContext("2d");
-  view.setAttribute("aria-label",trackInfo.name+" · "+directionLabel+(isLask?". Start i meta na żółtej linii, odcinek przy hali i południowy nawrót.":isRadom?". Start z placu na wschodzie. Wjazd na niebiesko, pętla na czerwono, pomiar na żółtej linii.":isMX?". Wyjazd spod zabudowań, pomiar na żółtej linii.":isO2?". Brama na żółtej linii. Start "+(reverseMode?"na północ.":"na południe."):""));
+  view.setAttribute("aria-label",trackInfo.name+" · "+directionLabel+(isKlapowo?". Start i meta na żółtej linii. Wyjazd "+(reverseMode?"na północny wschód.":"na południowy zachód, w stronę stawu."):isLask?". Start i meta na żółtej linii, odcinek przy hali i południowy nawrót.":isRadom?". Start z placu na wschodzie. Wjazd na niebiesko, pętla na czerwono, pomiar na żółtej linii.":isMX?". Wyjazd spod zabudowań, pomiar na żółtej linii.":isO2?". Brama na żółtej linii. Start "+(raceTrack.reverse?"na północ.":"na południe."):""));
   const path=raceTrack.P, origin=path[0], bearing=raceTrack.T[0];
   const draw=()=>{
     if(!view.clientHeight||!view.clientWidth)return;
     const w=view.width=view.clientWidth*3,h=view.height=view.clientHeight*3;
-    const scale=Math.min(w/(isLask?165:isMX?175:isDakar?368:isRadom?312:isO2?485:246),h/(isLask?296:isMX?419:isDakar?179:isRadom?323:isO2?292:235));
-    const offX=w/2-(isLask ? 14 : isMX ? 17 : 0)*scale,offY=h/2-(isDakar?17:isRadom?9:isMX?28:0)*scale;
+    const scale=Math.min(w/(isKlapowo?161:isLask?165:isMX?175:isDakar?368:isRadom?312:isO2?485:246),h/(isKlapowo?262:isLask?296:isMX?419:isDakar?179:isRadom?323:isO2?292:235));
+    const offX=w/2-(isLask ? 14 : isMX ? 17 : 0)*scale,offY=h/2-(isKlapowo?-6:isDakar?17:isRadom?9:isMX?28:0)*scale;
     c.translate(offX,offY);c.scale(scale,scale);
     c.fillStyle="#1d302d";c.fillRect(-offX/scale,-offY/scale,w/scale,h/scale);
     if(bw) c.drawImage(bw,-mapHalf,-mapHalf,2*mapHalf,2*mapHalf);
@@ -8033,18 +8075,18 @@ function addRoutePreview(){
       c.lineWidth=(isMX?2.1:2.45)*3/scale;c.strokeStyle=color;c.stroke();
     }
     if(isMX||isRadom)line(raceTrack.approach.chain,"#62c6ff",false);
-    line(path,isMX||isLask||isRadom?"#ff5642":isO2?"#ff7444":"#fff4e8",true);
-    if(isMX||isLask||isRadom||isO2){
+    line(path,isMX||highDetail||isRadom?"#ff5642":isO2?"#ff7444":"#fff4e8",true);
+    if(isMX||highDetail||isRadom||isO2){
       c.save();c.translate(origin.x,origin.z);c.rotate(Math.atan2(bearing.z,bearing.x));
       c.fillStyle="#ffda40";c.fillRect(-5/scale,-27/scale,10/scale,54/scale);c.restore();
     }
-    const idx=isLask?27:isMX?53:isRadom?34:isO2?19:0, pt=path[idx], dir=raceTrack.T[idx];
+    const idx=highDetail?27:isMX?53:isRadom?34:isO2?19:0, pt=path[idx], dir=raceTrack.T[idx];
     c.translate(pt.x,pt.z);c.rotate(Math.atan2(dir.z,dir.x));c.scale(3/scale,3/scale);
     c.beginPath();c.moveTo(9,0);c.lineTo(-7,-6);c.lineTo(-4,0);c.lineTo(-7,6);c.closePath();
-    c.fillStyle=(isMX||isLask||isRadom||isO2)?"#fff":"#ff813e";c.lineWidth=1.5;c.strokeStyle="#231607";c.stroke();c.fill();
+    c.fillStyle=isKlapowo?"#62c6ff":(isMX||highDetail||isRadom||isO2)?"#fff":"#ff813e";c.lineWidth=1.5;c.strokeStyle="#231607";c.stroke();c.fill();
   };
-  if(isMX||isLask||isRadom||isO2)mw("mapKey").hidden=false;
-  if(isO2||isLask){
+  if(isMX||highDetail||isRadom||isO2)mw("mapKey").hidden=false;
+  if(isO2||highDetail){
     mw("mapKey").classList.add("two");
     mw("mapKey").lastElementChild.textContent="Start / meta";
   }
@@ -8086,19 +8128,20 @@ if (onlineMode) {
   document.body.classList.add("online");
   document.querySelector("#menu .sub").innerHTML = "3 okrążenia <i></i> gracze online, bez botów <i></i> czat głosowy";
   mw("hPos").previousElementSibling.textContent = "ONLINE";
-  const trackNames = (k) => {
+  const trackNames = (key) => {
+    const k = courseKey(String(key));
     const t = tracks[String(k).replace(/_rev$/, "")];
     return t ? t.name + (String(k).endsWith("_rev") ? " ↺" : "") : null;
   };
   net = createNet({
     Vector3: P, Quaternion: xn, scene: raceScene, camera: raceCamera,
-    catalog: vehicleCatalog, tire: tireSpecs.bighorn, trackKey: activeKey, formatTime, trackNames,
+    catalog: vehicleCatalog, tire: tireSpecs.bighorn, trackKey: yw, formatTime, trackNames,
     getName: () => (mw("name").value || "Gracz").trim() || "Gracz",
     getStatus: () => {
       const fin = raceState.finished[0];
       return {
         name: (mw("name").value || "Gracz").trim() || "Gracz",
-        veh: raceState.vehicle, track: activeKey,
+        veh: raceState.vehicle, track: yw,
         mode: raceState.mode === "racing" && fin != null ? "finished" : raceState.mode,
         lap: Math.max(0, progressByCar[0]?.lap ?? 0), laps: raceState.laps,
         time: Math.round((raceState.raceTime || 0) * 1000),

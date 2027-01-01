@@ -473,3 +473,12 @@ REPOZYTORIUM
 Katalog dist/data (ranking, sekret podpisu wyników, adresy IP w limicie
 zapytań) i plik dist/mp-config.php (hasło TURN) nie trafiają do repozytorium
 GitHub (.gitignore). Wzór ustawień TURN jest w dist/mp-config.example.php.
+
+WYLEWISKO KLAPOWO
+
+Siódmy tor (assets/klapowo.js, textures/klapowo-orto.jpg, narzędzia
+narzedzia/klapowo.py i klapowo-lidar.py) według LiDAR i ortofotomapy 2024.
+Staw przy pierwszym nawrocie, rozjazdy oznaczone oponami. Plik
+assets/directions.js zamienia nazwy kierunków dla Olszyny II i Łasku, żeby
+ranking i gra online zachowały dotychczasowe klucze wyników.
+node narzedzia/offline.cjs buduje wersję solo (bez sieci i mikrofonu).

@@ -14,8 +14,8 @@
 #menu button:focus-visible,#menu input:focus-visible{outline:2px solid #feae67;outline-offset:2px}
 #menu .lbl{font-size:10px;color:#b9ccc6;opacity:1;font-weight:750;text-transform:uppercase;letter-spacing:1.6px;margin:0 0 7px}
 #menu #name{background:#0b1415;border-color:#53615b;padding:9px 12px;font-size:15px;margin:0 0 15px}
-/* Sześć tras w dwóch równych rzędach. */
-#tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:7px;margin:0 0 12px}
+/* Dwa rzędy po trzy tory oraz jeden poziomy przycisk. */
+#tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr auto;gap:7px;margin:0 0 12px}
 #tracks button{
   display:grid;grid-template-columns:minmax(0,1fr) 35%;grid-template-rows:1fr auto auto;
   align-items:center;gap:2px 4px;min-width:0;min-height:72px;padding:7px 8px;
@@ -28,6 +28,13 @@
 #tracks svg{display:block;grid-column:2;grid-row:2/4;width:100%;height:34px;overflow:visible}
 #tracks svg path{stroke:#adbdba;stroke-linejoin:round;stroke-width:1.4px;vector-effect:non-scaling-stroke;fill:none}
 #tracks button[data-track="olszyna2"] svg path{stroke-width:1.15px}
+#tracks button[data-track="klapowo"]{
+  grid-column:1/-1;grid-template-columns:minmax(0,1fr) 22% auto;grid-template-rows:auto;
+  min-height:44px;padding:4px 10px;column-gap:9px;
+}
+#tracks button[data-track="klapowo"] span{display:flex;align-items:baseline;gap:12px}
+#tracks button[data-track="klapowo"] svg{grid-row:1;height:32px}
+#tracks button[data-track="klapowo"] b{grid-column:-2;grid-row:1}
 #tracks svg circle{fill:#fff}
 #tracks [aria-pressed=true]{border:1px solid var(--hot);box-shadow:inset 0 0 0 .5px var(--hot);background:linear-gradient(125deg,#4d3121,#2c261f)}
 #tracks [aria-pressed=true] path{stroke:var(--hot)}
@@ -40,7 +47,7 @@
 #menu #vehicles button{font-size:13px;font-weight:580;background-color:#233331;border:1px solid #41524f;padding:9px 1px;line-height:1.25}
 #menu #vehicles button:hover{border-color:var(--hot)}
 #menu #vehicles button.on{color:#ffac73;border-color:var(--hot);background-color:#402d20}
-#menu #vehicles button:last-child{grid-column:1/-1}
+#menu #vehicles button:last-child:nth-child(3n+1){grid-column:1/-1}
 #menu .mcol:last-child{display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
 #menu #trackInfo{letter-spacing:1.2px;margin:4px 0 10px;font-size:11px}
 #routePreview{width:100%;height:177px;display:block;border-radius:8px;object-fit:fill;border:1px solid #ffffff20;background:#22342c}
@@ -137,6 +144,8 @@
  #tracks small{display:none}
  #tracks b{grid-row:2;font-size:10px}
  #tracks svg{grid-row:2;height:19px}
+ #tracks button[data-track="klapowo"]{min-height:38px;padding:3px 6px}
+ #tracks button[data-track="klapowo"] svg{height:28px}
  #direction button{padding:5px 3px;font-size:11px}
  #menu .sub{margin-bottom:5px}
  #menu #routePreview{height:clamp(95px,36vh,172px)}
@@ -182,6 +191,7 @@
 }
 @media(max-width:675px) and (orientation:landscape),(max-width:365px){
  #menu #tracks button{grid-template-columns:1fr;padding-inline:4px}
+ #menu #tracks button[data-track="klapowo"]{grid-template-columns:minmax(0,1fr) auto}
  #tracks svg{display:none}
  #tracks strong{font-size:11px}
  #tracks b{font-size:10px}

@@ -3,7 +3,7 @@
 // Kolumny: czas_iso <TAB> trudnosc <TAB> nazwa <TAB> czas_ms <TAB> pozycja <TAB> pogoda <TAB> pojazd <TAB> opona <TAB> okrazenia <TAB> trasa
 // (wpisy bez kolumny trasy pochodzą z dawnej trasy – „las” – i nie są pokazywane)
 // Endpointy:  GET api.php?action=scores&difficulty=hard&track=stanislawka_rev&laps=3
-//             (track identyfikuje tor i kierunek. Stare klucze bez _rev oznaczają kierunek normalny.)
+//             (track identyfikuje tor i historyczny kierunek jazdy. Menu przelicza go w assets/directions.js.)
 //             (opcjonalnie &weather=sunny|rain|fog|night – ranking jest osobny dla każdej pogody)
 //             POST api.php?action=start   {difficulty,weather,vehicle,tire,laps,track} -> {token}
 //             POST api.php?action=scores  {token,name,timeMs,position}
@@ -20,6 +20,7 @@ const MIN_LAP = [
     'olszyna2'    => 28000, 'olszyna2_rev'    => 28000,
     'radom'       => 20000, 'radom_rev'       => 20000,
     'lask'        => 14000, 'lask_rev'        => 14000,
+    'klapowo'     => 14000, 'klapowo_rev'     => 14000,
 ];
 const MAX_TOTAL_MS = 1800000;
 const TOP = 10;
