@@ -6,13 +6,13 @@ const dir=path.resolve(__dirname,'..','dist');
 const read=f=>fs.readFileSync(path.join(dir,f),'utf8');
 const b64=f=>fs.readFileSync(path.join(dir,f)).toString('base64');
 const out=path.resolve(process.argv[2]||'Szambowozy-Wrak-Race-Lask.html');
-const modules=['engine','elevation','route','dakar','stanislawka','olszyna2','radom','lask','laskmesh','terrain','suspension','showroom','game'];
+const modules=['engine','elevation','route','dakar','stanislawka','olszyna2','radom','lask','laskmesh','terrain','suspension','showroom','net','game'];
 const models=Object.fromEntries(fs.readdirSync(path.join(dir,'models')).filter(f=>f.endsWith('.glb')).map(f=>[f.slice(0,-4),b64('models/'+f)]));
 let app='const packedCars = '+JSON.stringify(models)+';\n';
 for(let name of modules){
  let code=read('assets/'+name+'.js');
  const exported=[];
- code=code.replace(/import\s*\{([^{}]*)\}\s*from\s*["']\.\/(\w+)\.js["'];?/g,(m,ids,lib)=>'const {'+ids.replace(/\s+as\s+/g,':')+'}=_packed_'+lib+';');
+ code=code.replace(/import\s*\{([^{}]*)\}\s*from\s*["']\.\/(\w+)\.js(?:\?[^"']*)?["'];?/g,(m,ids,lib)=>'const {'+ids.replace(/\s+as\s+/g,':')+'}=_packed_'+lib+';');
  if(name==='engine') code=code.replace(/export \{([^{}]+)\};\s*$/,(_,keys)=>'return {'+keys+'};');
  else code=code.replace(/export (const|function) (\w+)/g,(_,type,key)=>{exported.push(key);return type+' '+key});
  if(name==='route')code=code.replace('textures/tor-orto.jpg','data:image/jpeg;base64,'+b64('textures/tor-orto.jpg'));
@@ -42,7 +42,7 @@ for(let name of modules){
         return {rank};
       },
     `+code.slice(b);
-   code=code.replace(/t\.loadAsync\(`models\/\$\{e\}\.glb\?v=313`\)/,'t.parseAsync(Uint8Array.from(atob(packedCars[e]),c=>c.charCodeAt(0)).buffer,"")');
+   code=code.replace(/t\.loadAsync\(`models\/\$\{e\}\.glb(?:\?v=[^`]*)?`\)/,'t.parseAsync(Uint8Array.from(atob(packedCars[e]),c=>c.charCodeAt(0)).buffer,"")');
    if(code.includes('t.loadAsync(`models/'))throw Error("Nie podłączono modeli");
    code=code.replace('`Zapisano w rankingu (miejsce ${r.rank}).`','r.rank>10?"Wynik poza lokalnym TOP 10.":`Zapisano na tym urządzeniu (miejsce ${r.rank}).`');
    app+='\n'+code;
@@ -53,7 +53,7 @@ for(let name of modules){
 }
 let html=read('index.html').replace(/<link rel="manifest"[^>]*>/,'')
  .replace(/<script type="module"[^>]*><\/script>/,'')
- .replace(/<link rel="stylesheet"[^>]*href="\.\/([^"]+)"[^>]*>/g,(_,f)=>'<style>'+read(f)+'</style>')
+ .replace(/<link rel="stylesheet"[^>]*href="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*>/g,(_,f)=>'<style>'+read(f)+'</style>')
  .replace('Ranking – <span','Ranking lokalny – <span')
  .replace(/<p class="note"><a href="ranking.html".*?<\/p>/,'<p class="note">10 najlepszych czasów w tej przeglądarce</p>')
  .replace('</body>',()=>'<script type="module">\n'+app.replace(/<\/script/gi,'<\\/script')+'\n</script>\n</body>');

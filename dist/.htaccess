@@ -1,0 +1,15 @@
+# Zawsze HTTPS – bez szyfrowania przeglądarki blokują mikrofon (czat głosowy).
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Kod gry i strony: przeglądarka sprawdza przy każdym wejściu, czy plik się zmienił (niezmieniony nie jest
+# pobierany ponownie). Dzięki temu po aktualizacji nikt nie gra na starych modułach z pamięci podręcznej.
+<IfModule mod_headers.c>
+<FilesMatch "\.(js|css|html|php)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>

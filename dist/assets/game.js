@@ -86,17 +86,17 @@ import {
   yl,
   yt,
 } from "./engine.js";
-import { route } from "./route.js";
-import { mxRoute } from "./stanislawka.js";
-import { dakarRoute } from "./dakar.js";
-import { createTrack } from "./terrain.js?v=lask1";
-import { olszyna2Route } from "./olszyna2.js";
-import { radomRoute } from "./radom.js";
-import { laskRoute } from "./lask.js";
-import { laskMesh } from "./laskmesh.js";
-import { axleSetup, makeAxles, syncWheels, buildSuspension } from "./suspension.js";
-import { setupShowroom } from "./showroom.js?v=9";
-import { createNet } from "./net.js?v=9";
+import { route } from "./route.js?v=plb1";
+import { mxRoute } from "./stanislawka.js?v=plb1";
+import { dakarRoute } from "./dakar.js?v=plb1";
+import { createTrack } from "./terrain.js?v=plb1";
+import { olszyna2Route } from "./olszyna2.js?v=plb1";
+import { radomRoute } from "./radom.js?v=plb1";
+import { laskRoute } from "./lask.js?v=plb1";
+import { laskMesh } from "./laskmesh.js?v=plb1";
+import { axleSetup, makeAxles, syncWheels, buildSuspension } from "./suspension.js?v=plb1";
+import { setupShowroom } from "./showroom.js?v=plb1";
+import { createNet } from "./net.js?v=plb1";
 // Ustawienia prywatności mogą wyłączać pamięć przeglądarki.
 const preferences = {
   getItem(key) {
