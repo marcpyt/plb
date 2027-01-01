@@ -1,0 +1,4 @@
+# Dane serwera (ranking, sekret podpisu wyników, adresy IP w limicie zapytań, lobby online) – nie publikować
+dist/data/
+# Login i hasło serwera TURN – wzór w dist/mp-config.example.php
+dist/mp-config.php
