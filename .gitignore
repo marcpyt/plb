@@ -2,3 +2,5 @@
 dist/data/
 # Login i hasło serwera TURN – wzór w dist/mp-config.example.php
 dist/mp-config.php
+# Skrypt wysyłki na FTP (adres serwera i login)
+uploadplb.ps1
