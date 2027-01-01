@@ -1,0 +1,460 @@
+﻿SZAMBOWOZY W NECIE
+Sześć torów, dwanaście wariantów jazdy, Showroom i podwójne wahacze
+
+PADLINA 313
+
+Padlina korzysta z modelu st4-313.glb. W grze plik ma nazwę models/st4.glb.
+Kierownicę, położenie załogi, kamerę i powierzchnie lusterek dopasowano do
+kabiny 313. Funkcja padlinaCockpit w game.js korzysta z numerów trójkątów
+tego modelu. Po zmianie geometrii trzeba zaktualizować zakresy w ranges.
+Dotychczasowe klucze st4 i barracuda oznaczają teraz Padlinę i Barachłudę.
+Bujak ST4 pozostaje osobnym pojazdem.
+
+URUCHAMIANIE
+
+Do grania na komputerze otwórz plik Szambowozy-Wrak-Race-Lask.html z osobnego
+załącznika w Chrome lub Edge. Gra wymaga WebGL 2. Ta wersja przechowuje
+10 najlepszych czasów lokalnie, jeśli przeglądarka dopuszcza zapis danych.
+Nie łączy się z serwerem i nie przenosi wyników do rankingu online.
+
+Na hosting wgraj zawartość katalogu dist. Uruchom stronę przez HTTP lub
+HTTPS. Plik dist/index.html wczytuje osobne moduły JavaScript, teksturę
+i modele GLB. Do wersji serwerowej nie potrzeba kompilatora ani Node.js.
+
+Ranking online wymaga obsługi PHP i prawa zapisu dla PHP w katalogu data.
+Gra utworzy katalog przy pierwszym uruchomieniu, jeśli może pisać w dist.
+Przy aktualizacji zachowaj istniejący katalog data i wykonaj jego kopię.
+Wyłącz publiczny dostęp HTTP do data, m.in. do pliku secret.txt. Na Apache
+gra tworzy w tym celu plik .htaccess. W innych konfiguracjach zablokuj
+dostęp do tego katalogu w ustawieniach serwera. Narzędzia i ten plik
+pozostaw poza publicznym katalogiem strony.
+
+Na pierwszej trasie w Olszynie tryb, liczba okrążeń i klucz rankingu „tor” pozostają takie jak w dist2.
+Dotychczasowe czasy mogą się wyświetlać razem z nowymi. Przy porównywaniu
+wyników uwzględnij zmianę nawierzchni oraz ustawienia pól startowych.
+
+WYBÓR TRASY
+
+Przy pierwszym uruchomieniu wybrany jest tor Wrak Race Łask. Wybierz kafelek
+z nazwą trasy. Gra wczyta nowy teren, zapamięta nazwę gracza, pojazd
+i wybór toru, o ile przeglądarka dopuszcza zapis danych. W adresie strony
+można wskazać tor i kierunek. Wybór kierunku zmienia układ pól, trasę
+rywali i kierunek liczenia postępów. Każdy wariant ma osobny ranking.
+Wersja lokalna i serwerowa przechowują wyniki niezależnie.
+
+  Wrak Race Łask     ?tor=lask              ?tor=lask_rev
+  Radom              ?tor=radom             ?tor=radom_rev
+  MX Stanisławka     ?tor=stanislawka       ?tor=stanislawka_rev
+  Olszyna Motopark   ?tor=tor               ?tor=tor_rev
+  Olszyna Motopark II ?tor=olszyna2          ?tor=olszyna2_rev
+  Dakar Drift        ?tor=dakar             ?tor=dakar_rev
+
+Przejazdy, zachowanie rywali i czasy okrążeń w tych wariantach czekają
+na testy po dodaniu pozostałych tras.
+
+Wybierz pojazd i naciśnij START. W i S to gaz i hamulec, A i D służą
+do skręcania. Działają również strzałki. Spacja to hamulec ręczny.
+R przywraca pojazd na trasę, C zmienia kamerę, Esc wraca do menu.
+
+WRAK RACE ŁASK · TORFIANKA
+
+Wybrano krótszą z dwóch pętli na Torfiance. Współrzędne środka mapy
+PL-1992 E=510817, N=414186. Trasa ma 744 m w rzucie poziomym.
+Różnica wysokości wzdłuż osi wynosi ok. 6 m. Bramę startu i mety
+ustawiono na wewnętrznej prostej według żółtej linii z rysunku.
+W kierunku normalnym najpierw jedziemy na wschód, do północnego
+nawrotu. W przeciwnym ruszamy w stronę prostej przy zabudowaniach.
+Każdy kierunek ma osobne czasy. Długa pętla PLB jest osobną trasą
+i nie wchodzi w skład tej wersji.
+
+Przebieg odtworzono na podstawie rysunku, zdjęcia lotniczego z 22.04.2018
+i śladów w terenie. Rysunek określił kolejność łuków. Pozycję osi dopasowano
+do widocznych dróg. Przy rozwidleniach i w miejscach zmienionych po zawodach
+przebieg jest przybliżony. Szerokość pasa w grze wynosi ok. 7,7 m.
+
+Na większości pętli użyto punktów gruntu z pomiaru laserowego z 27.04.2024.
+Na północnym łuku późniejsze hałdy gruzu zastąpiono powierzchnią z modelu
+fotogrametrycznego z 2018 r. Na krawędziach połączono oba pomiary.
+Lokalny uskok dawnego wyrobiska pod łukiem uzupełniono z sąsiednich rzędnych.
+Ten fragment ma mniej szczegółów niż teren ze skanu 2024.
+
+Siatka kolizji ma krok 25 cm. Na jezdni i do 6,5 m od osi grafikę i fizykę
+budują te same trójkąty. Dalej siatka wyświetlana przechodzi do kroku 1 m.
+Krok siatki jest parametrem gry. Rozdzielczość źródła zależy od gęstości
+odbicia od gruntu. Pomiędzy punktami wykonano interpolację i miejscowo
+złagodzono bardzo strome krawędzie. Cienie bruzd wynikają z obniżeń siatki.
+Wysokość i położenie roślinności oszacowano z punktów LiDAR i ortofotomapy.
+Zabudowa, ogrodzenia, zaparkowane busy i kolej są przybliżoną scenografią
+bez kolizji. Lista samochodów do wyboru pozostała bez zmian.
+
+PORÓWNANIE SKANÓW TORFIANKI
+
+Zestawiono wszystkie trzy dostępne roczniki skaningu GUGiK w tym miejscu.
+Obszar zmieniony przez gruz pominięto. Wykorzystano wspólny fragment około
+462 m i tylko przekroje z wystarczającym pokryciem w każdym roku. W 2012 r.
+na części pętli nie było jeszcze widocznego toru, więc to rok odniesienia.
+
+                         22.03.2012     28.03.2022     27.04.2024
+Gęstość nominalna         4 pkt/m²       12 pkt/m²      12 pkt/m²
+Odcinki powyżej 8 cm       52,5 m          313 m          341 m
+95. percentyl obniżeń     10,8 cm         18,6 cm        21,3 cm
+Maks. obniżenie w poprzek 14,7 cm         33,4 cm        34,5 cm
+Maks. lokalna niecka       9,1 cm         13,5 cm        15,6 cm
+
+W przekrojach co ok. 25 cm wyszukano obniżenia do 2 m od osi. Miarą była
+różnica wysokości względem średniej punktów oddalonych o 1,5 m z dwóch stron.
+Przy szukaniu niecek wymagano obniżenia zarówno w poprzek, jak i wzdłuż.
+Zastosowano identyczne filtrowanie i mediany w każdym roczniku. Próg 8 cm
+służy do porównania, nie jest gwarancją centymetrowej dokładności skanu.
+Długość oznacza sumę odcinków osi z co najmniej jednym takim zagłębieniem.
+Są to oszacowania z modeli pomiarowych przed końcową obróbką w grze.
+Nie każde obniżenie musi być śladem po kole. Mogą to być też zagłębienia
+naturalne i profil samego zakrętu. Różnice pojedynczych centymetrów między
+rocznikami należy traktować orientacyjnie. Wybór 2024 opiera się przede
+wszystkim na długości i rozkładzie obniżeń. W katalogu pomiary znajdują się
+porównywane przekroje z lokalnymi współrzędnymi osi w układzie PL-1992.
+
+RADOM · 2017
+
+Lokalizacja wskazana przez gracza to 51.42197390340881, 21.136946247725866.
+Na starcie auta stoją w pięciu rzędach po dwa na wschodnim placu. Przedni
+rząd stoi przy początku niebieskiej linii. Pojedź nią w kierunku bramy.
+Żółta linia na pętli uruchamia pomiar pierwszego okrążenia. Potem trzymaj
+się czerwonej pętli. Czas całego wyścigu obejmuje również wyjazd z placu.
+
+Kierunek normalny prowadzi najpierw przez las na północnym zachodzie.
+W odwrotnym po wyjeździe z placu wjedziesz najpierw na południową
+część toru. Końcówki dojazdu różnią się, żeby można było płynnie dołączyć
+do pętli w obu kierunkach. Pętla ma około 1,35 km.
+
+Szkic określa kolejność odcinków. Oś zakrętów dopasowano do pasów odkrytej
+ziemi i rzeźby terenu. W lesie wykorzystano skarpy i zagłębienia na modelu
+z pomiaru laserowego. W miejscach, gdzie ślady się rozwidlają albo zanikają,
+przebieg jest przybliżony. Strefa jazdy ma w grze ok. 7,2 m szerokości,
+aby pomieścić auta. Na niej ograniczono ostre uskoki i nadmierne pochylenia
+poprzeczne. Położenie i wysokości drzew oszacowano z różnicy modeli pokrycia
+i gruntu. Gatunki drzew oraz elementy wyścigu są umowne.
+
+OLSZYNA MOTOPARK II · UKŁAD Z 2017 R.
+
+Punkt odniesienia 51°04′31,12″N 15°23′35,45″E. To druga pętla po
+zachodniej stronie pierwszego toru. Czerwoną linię ze zdjęcia gracza
+dopasowano do widocznych zakrętów. Żółte oznaczenie wyznacza wspólną
+bramę startu i mety. Normalny kierunek prowadzi na południe i w lewo,
+odwrotny na północ i w prawo. Strzałka na mapie wskazuje kierunek jazdy.
+Długość osi w rzucie poziomym wynosi ok. 2156 m. Okrążenie obejmuje
+szeroki zachodni łuk i wąskie nawroty po wschodniej stronie.
+
+Arkusz z czerwca 2017 r. dostępny w Geoportalu nie zawiera obrazu
+bezpośrednio nad pętlą. Do odwzorowania podłoża posłużyła ortofotomapa
+z 10.05.2016. Oś toru uwzględnia oznaczenia gracza, w tym zewnętrzny
+łuk na północnym wschodzie. Na ortofotomapie z 2019 r. pojawia się
+dodatkowy odcinek w środku, którego w tej wersji nie ma. Wymiary pasa
+jazdy, obiekty przy trasie i szczegóły koron drzew są przybliżone.
+
+Teren zajmuje 560 × 560 m. Grafika i fizyka korzystają z jednej siatki
+561 × 561 o kroku 1 m. Podstawę stanowi NMT ze zdjęć z maja 2016 r.
+Z porównania z modelem z lipca 2019 r. wynika, że wzdłuż tej trasy
+oba mają niemal identyczny kształt po wyrównaniu poziomu odniesienia.
+Dodano lokalne szczegóły z LiDAR z września 2021 r. po odjęciu
+długofalowych różnic i ograniczeniu zmian po pracach ziemnych.
+Po wygładzeniu wysokości osi wynoszą ok. 280,8–301,6 m względem
+odniesienia modelu z 2016 r. Maksymalna różnica wysokości to 20,9 m.
+Dane o wysokości koron oszacowano z modeli pokrycia i terenu 2021 r.,
+uwzględniając starszy obraz w bliskiej podczerwieni. Lokalizacja
+pojedynczych drzew mogła się zmienić od 2017 r.
+
+Dane GUGiK i arkusze dla Olszyny II
+• Ortofotomapa RGB z 10.05.2016
+  https://opendata.geoportal.gov.pl/ortofotomapa/69928/69928_656540_M-33-31-D-d-1-1.tif
+• Ortofotomapa CIR z 10.05.2016
+  https://opendata.geoportal.gov.pl/ortofotomapa/69927/69927_656539_M-33-31-D-d-1-1.tif
+• NMT z 10.05.2016, PL-KRON86-NH
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/66664/66664_764826_M-33-31-D-d-1-1.xyz.zip
+• NMT z 04.09.2021, PL-EVRF2007-NH, skanowanie laserowe
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/75004/75004_1092822_M-33-31-D-d-1-1.asc
+• NMPT z 04.09.2021, PL-EVRF2007-NH, skanowanie laserowe
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMPT/75003/75003_1092586_M-33-31-D-d-1-1.asc
+• Materiały porównawcze z 25.07.2019
+  https://opendata.geoportal.gov.pl/ortofotomapa/73207/73207_893304_M-33-31-D-d-1-1.tif
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/73208/73208_977327_M-33-31-D-d-1-1.xyz.zip
+
+MX STANISŁAWKA · LUBELSKIE
+
+Punkt odniesienia 51°17′21,82″N 22°06′37,14″E. Rekonstrukcja układu
+z 2014 r. według szkicu gracza. Po dopasowaniu osi do ortofotomapy
+pętla ma ok. 950 m w rzucie poziomym. Pierwszy wariant prowadzi z bramy
+na południowy zachód. W odwrotnym kierunku końcówka dojazdu skręca na
+wschód. Wyjazd spod zabudowań jest jednorazowy. Na podglądzie oznacza
+go niebieska linia. Czerwona linia wyznacza pętlę, a żółta linię mety.
+Zegar wyścigu rusza po odliczaniu. Czasy trzech okrążeń są liczone od
+pierwszego wjazdu na pętlę. Ranking obejmuje cały wyścig wraz z dojazdem.
+
+Szkic określa wybór odcinków na rozwidleniach. Dokładne szerokości,
+końcówka dojazdu w odwrotnym kierunku, elewacje i oznaczenia są umowne.
+Siatka gry o boku 528 m ma rozstaw próbek 1,2 m. Na osi pętli pomiar
+daje ok. 180,9–187,8 m n.p.m. Na północnym skraju poza arkuszem, ponad
+78 m od dojazdu, przedłużono wysokości z jego krawędzi. Wykorzystano
+688 lokalnych maksimów koron drzew i krzewów. Gatunki są umowne.
+
+Źródła GUGiK
+• Ortofotomapa z 05.06.2015
+  https://opendata.geoportal.gov.pl/ortofotomapa/66622/66622_634716_7.152.30.04.tif
+• NMT ze skanowania laserowego z 19.12.2013
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/5378/5378_507461_M-34-33-A-a-4-2.asc
+• Punkty LiDAR z 19.12.2013
+  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/5376/5376_508096_M-34-33-A-a-4-2-1.laz
+  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/5376/5376_508097_M-34-33-A-a-4-2-2.laz
+
+DAKAR DRIFT · RUDA ŚLĄSKA
+
+Punkt odniesienia to 50.287254115066155 N, 18.884847743888596 E.
+Długość pętli wynosi ok. 1403 m w rzucie poziomym. W kierunku normalnym
+południową prostą jedzie się na zachód w kierunku drzew. Oś pętli wyznaczono ręcznie
+na obrazie o rozdzielczości 25 cm. Na rozgałęzieniach wybrano jeden
+z możliwych przejazdów. Szerokość pasa w grze wynosi ok. 7,3 m,
+aby zmieścić dwa auta obok siebie. To przybliżony wariant historyczny.
+Miejsce bramy, oznakowanie, opony, publiczność i detale elewacji
+są elementami scenografii gry.
+
+Do wyznaczenia trasy i obrysów budynków posłużyła ortofotomapa
+z 26.08.2015. Roślinność i przybliżone wysokości dachów pochodzą ze
+skanowania z 30.06.2012. Wysokości terenu zaktualizowano na podstawie
+modelu ze skanowania z 10.04.2019. Siatka co 1 m jest wspólna dla
+grafiki i kolizji. Oś jezdni ma po korekcie wysokości ok. 291,7–295,4 m
+w układzie PL-EVRF2007-NH. Na życzenie gracza podniesiono trzy hopki.
+Jedna jest przy linii, druga ok. 68 m przed nią w kierunku normalnym.
+Obie mają teraz ok. 1,5 m. Trzecia, ok. 808 m od startu, ma ok. 2 m.
+Podane wysokości względem podstaw są modyfikacją pomiaru.
+
+Z punktów roślinności odjęto wysokość gruntu i wybrano lokalne maksima
+koron. Gatunki i dokładne kształty drzew są umowne. Zastosowano
+uproszczone bryły zabudowy z wysokościami szacowanymi z punktów dachów.
+Taśmy, oznaczenia i stosy opon służą orientacji. Drzewa i budynki
+mają bryły kolizyjne.
+
+Dane GUGiK, państwowy zasób geodezyjny i kartograficzny
+• Ortofotomapa 6.130.28.15
+  https://opendata.geoportal.gov.pl/ortofotomapa/66049/66049_512856_6.130.28.15.tif
+• Nowy NMT 1 m z 10.04.2019
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/72836/72836_864085_M-34-62-B-b-3-1.asc
+• Model z 2012 r. do analizy roślinności
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/4252/4252_233560_M-34-62-B-b-3-1.asc
+• Punkty LiDAR
+  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4991/4991_233940_M-34-62-B-b-3-1-1-1.laz
+  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4991/4991_233941_M-34-62-B-b-3-1-1-2.laz
+  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4991/4991_233942_M-34-62-B-b-3-1-1-3.laz
+  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4991/4991_233943_M-34-62-B-b-3-1-1-4.laz
+
+SHOWROOM
+
+• Wybierz Showroom w menu. Strzałki przy liczniku lub na klawiaturze
+  zmieniają pojazd. Przeciągaj, aby obrócić widok. Zbliżenie działa
+  kółkiem myszy, gestem dwóch palców lub przyciskami + i −.
+• Wybierz Całość, Przód albo Tył. Przycisk Tylko zawieszenie odsłania
+  mocowania, wahacze, zwrotnice, piasty, półosie i amortyzatory.
+• Ugięcie pokazuje procent dostępnego skoku. Skręt obraca przednie piasty.
+  Test zawieszenia porusza podestami naprzemiennie. Zatrzymanie zachowuje
+  pozycję do oględzin. Suwak przywraca ręczne sterowanie.
+• Wybierz pojazd przenosi auto do menu wyścigu. Menu lub Esc wraca bez
+  zmiany wyboru. W grze R przywraca auto na tor, a C przełącza kamerę.
+
+ZAWIESZENIE
+
+Oryginalne GLB grupowały siatki według materiałów i nie zawierały osobnych
+przegubów. Gra generowała pręty o zmiennej długości i niezależnie przesuwała
+dolne końce amortyzatorów. Obecna wersja wyznacza ruch z geometrii dwóch
+wahaczy, zwrotnicy oraz pozycji koła podanej przez Rapier.
+
+Każde z 10 aut ma oddzielne wymiary obu osi. Wsporniki łączą tuleje i górne
+ucha z pobliskimi punktami ramy. Dolne ucho jest osadzone na poprzeczce
+dolnego wahacza. Podczas dobicia zmieniają się rozstaw i pochylenie kół.
+Przednie piasty skręcają wokół osi sworzni. Położenie promienia kontaktu
+w następnym kroku fizyki uwzględnia zmianę położenia piasty.
+
+Geometria jest dopasowaniem do modeli z paczki. Nie było dokumentacji
+technicznej ani pomiarów zawieszenia prawdziwych pojazdów. Fizykę nacisku
+i przyczepności nadal liczy sterownik kołowy Rapiera z oryginalnym modelem
+opon. Wahacze i amortyzatory nie mają osobnych brył kolizyjnych.
+
+OLSZYNA MOTOPARK · DOLNY ŚLĄSK
+
+Bramę przesunięto o ok. 22 m na środek naturalnego grzbietu.
+Na pięciu zakrętach dodano pary modelowanych kolein do 11 cm
+głębokości. Działają w obu kierunkach, zarówno w grafice, jak i fizyce.
+Podczas odliczania gra utrzymuje samochody na ich polach startowych.
+
+Punkt odniesienia podany przez użytkownika to 51.076375448534385 N,
+15.399891512603986 E. Położenie obszaru gry wynika z dopasowania poprzedniej
+siatki wysokości do modelu GUGiK w układzie PL-1992. Zachowano oryginalny
+przebieg pętli z danych OpenStreetMap i ortofotomapę użytkownika. Linia
+jazdy ma około 1392 m w rzucie poziomym. Po wygładzeniu wysokości osi
+mieszczą się w przybliżeniu od 293,6 do 312,4 m n.p.m.
+
+Siatka wejściowa w dist2 miała rozstaw 2,5 m. Obecna zawiera 441 × 441
+próbek co metr. Renderowanie, fizyka i znacznik startu korzystają z tych
+samych trójkątów. Przygotowano powierzchnię z punktów gruntu klasy 2
+i nowszego modelu ze zdjęć lotniczych. W miejscach bez dobrego pokrycia
+laserowego oraz przy dużych rozbieżnościach większą wagę ma nowszy model.
+Wygładzono pas jazdy, zachowując pochylenie poprzeczne. Usunięto dawne
+sztuczne skocznie i kratery. Na obrzeżu poza trasą pozostał ogranicznik
+mapy. Siatka nie odwzoruje każdej koleiny ani późniejszych robót na torze.
+
+• Przebieg trasy © OpenStreetMap contributors (ODbL)
+  https://www.openstreetmap.org/copyright
+• Ortofotomapa z dostarczonej gry i dane wysokościowe GUGiK
+  https://www.geoportal.gov.pl/pl/dane/numeryczny-model-terenu-nmt/
+  https://www.geoportal.gov.pl/pl/dane/dane-pomiarowe-lidar-lidar/
+• Chmura LiDAR z 04.09.2021, PL-EVRF2007-NH, arkusz M-33-31-D-d-1-1-2
+  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/75005/75005_1093237_M-33-31-D-d-1-1-2.laz
+• NMT 1 m ze zdjęć lotniczych z 13.06.2025, PL-EVRF2007-NH
+  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/83829/83829_1793836_M-33-31-D-d-1-1.asc
+• Dopasowanie do poprzedniej siatki z użyciem usługi WCS
+  https://www.geoportal.gov.pl/pl/usluga/uslugi-pobierania-wcs/
+
+DALSZA EDYCJA
+
+Paczka powstała z wersji produkcyjnej. Kod gry rozdzielono na moduły
+i przywrócono opisowe nazwy głównych funkcji. Część nazw lokalnych wciąż
+jest skrócona. Oryginalne pliki projektowe i mapy źródeł nie były dołączone.
+
+W dist/assets znajdują się następujące pliki.
+• game.js zawiera definicje vehicleSpecs, vehicleCatalog, klasę RaceCar,
+  sterowanie BotDriver, budowanie stawki assembleGrid i pętlę physicsStep.
+• suspension.js przechowuje wymiary frames i wspólną funkcję buildSuspension.
+• showroom.js i showroom.css sterują sceną prezentacji i panelem.
+• terrain.js łączy profil trasy z siatką kolizji. route.js określa przebieg,
+  pozycję startu i budynek. elevation.js przechowuje gotową siatkę.
+• dakar.js zawiera oś, roślinność i wysokości dla Dakar Drift. Funkcja
+  buildIndustry w game.js buduje hale. tracks.css opisuje wybór trasy.
+• stanislawka.js zawiera teren, pętlę, wjazdy i dane scenerii. Funkcja
+  buildFarms w game.js buduje gospodarstwa. W terrain.js zmiana kierunku
+  odwraca kolejność punktów na pętli, zachowując położenie mety.
+• olszyna2.js przechowuje przebieg drugiego toru Olszyny, drzewa
+  i dane wysokościowe. Oba kierunki mają 1600 punktów obliczeniowych.
+• engine.js zawiera wydzielone biblioteki 3D i fizyki z dist2.
+
+W przyszłości dla nowego modelu trzeba przygotować GLB w metrach, osią Y
+do góry i przodem w stronę +Z, bez oddzielnie generowanych kół i wahaczy.
+Przydatne są widoki z przodu, boku i tyłu oraz rozstaw osi i kół, średnica
+opon i położenie mocowań. Wpisy w vehicleSpecs, vehicleCatalog oraz frames
+muszą mieć ten sam klucz co GLB w dist/models. Dodaj przycisk w index.html,
+nazwę w ranking.html oraz klucz w VEHICLES w api.php. Liczba pojazdów
+wpływa też na liczbę rywali i długość pól startowych. Sprawdź te ustawienia
+przed rozszerzeniem stawki. W tej wersji nie dodano nowych aut.
+
+NARZĘDZIA OPCJONALNE
+
+Z katalogu głównego rozpakowanej paczki odtworzysz plik offline poleceniem
+    node narzedzia/offline.cjs Szambowozy-Wrak-Race-Lask.html
+
+Do przeliczenia Olszyny z dwóch podanych arkuszy użyj poleceń
+    python narzedzia/teren.py cloud.laz photo.asc nowa-siatka.js
+    python narzedzia/olszyna.py nowa-siatka.js
+Skrypt korzysta z numpy >= 2.1, scipy, laspy i lazrs. Nazwy cloud.laz
+i photo.asc oznaczają lokalne kopie powyższych plików. Drugie polecenie dodaje
+koleiny i aktualizuje pliki toru.
+Do samego grania te narzędzia ani pobieranie map nie są potrzebne.
+
+Dla Dakar Drift uruchom z katalogu głównego rozpakowanej paczki
+    python narzedzia/dakar.py
+    python narzedzia/dakar19.py ruda2019.asc
+Skrypt korzysta z numpy, scipy, pyproj oraz laspy z lazrs. Zapisz oba pliki NMT
+jako ruda2012.asc oraz ruda2019.asc i cztery pliki LAZ o oryginalnych nazwach w bieżącym
+katalogu. Skrypt tworzy pamięć podręczną dakar-las.npz oraz zastępuje
+dist/assets/dakar.js. Jeśli zmienisz dane wejściowe, usuń przedtem plik
+dakar-las.npz. Gotowa tekstura JPEG w dist/textures/dakar-orto.jpg
+odpowiada wycinkowi 1760 × 1760 od piksela (1664, 184) ortofotomapy
+z 2015 r. Oryginalne arkusze pomiarowe nie są częścią paczki.
+
+Dla MX Stanisławka zapisz trzy arkusze pomiarowe w katalogu roboczym
+pod oryginalnymi nazwami plików. Uruchom
+    python narzedzia/stanislawka.py
+Skrypt korzysta z numpy, scipy, pyproj oraz laspy z lazrs. Tworzy
+mx-las.npz oraz zastępuje dist/assets/stanislawka.js. W razie wymiany
+plików LAZ usuń lokalną pamięć mx-las.npz przed ponownym przeliczeniem.
+Tekstura w paczce jest wycinkiem 2112 × 2112 od piksela (1504, 1152)
+ortofotomapy z 2015 r. Po zmianach ponownie wygeneruj plik HTML.
+
+Olszyna Motopark II ma osobne narzędzia. Do odtworzenia jej danych
+zapisz w katalogu roboczym dwa pliki TIFF z 2016 r., archiwum XYZ ZIP
+z 2016 r. i dwa pliki ASC z 2021 r. Zachowaj oryginalne nazwy.
+Materiały porównawcze z 2019 r. nie są potrzebne do odbudowy.
+
+    node narzedzia/olszyna2-orto.cjs
+    python narzedzia/olszyna2.py
+    node narzedzia/offline.cjs Szambowozy-Wrak-Race-Lask.html
+
+Pierwszy skrypt wymaga pakietu sharp. Zapisuje teksturę oraz wycinek CIR
+veg-cir.bin. Drugi wymaga pakietów numpy i scipy. Nadpisuje olszyna2.js.
+Do gry wystarcza dołączony HTML. Wszystkie dane przygotowane dla gry
+są też w katalogu dist. Pliki źródłowe GUGiK należy pobrać osobno tylko
+w razie ponownego przetwarzania pomiarów.
+
+
+RADOM · DANE I PONOWNE PRZYGOTOWANIE TRASY
+
+Źródło danych wysokościowych i obrazu to Główny Urząd Geodezji i Kartografii,
+PZGiK, arkusz M-34-19-C-b-3-3. Układ PL-1992, wysokości PL-KRON86-NH.
+Mapa w grze obejmuje 440 × 440 m wokół E=648450, N=397268.
+
+Ortofotomapa RGB 0,25 m z 19.05.2017
+https://opendata.geoportal.gov.pl/ortofotomapa/69910/69910_609058_M-34-19-C-b-3-3.tif
+Numeryczny model terenu z LiDAR 1 m z 15.11.2017
+https://opendata.geoportal.gov.pl/NumDaneWys/NMT/67258/67258_782920_M-34-19-C-b-3-3.asc
+Numeryczny model pokrycia terenu z LiDAR 0,5 m z 15.11.2017
+https://opendata.geoportal.gov.pl/NumDaneWys/NMPT/67259/67259_782880_M-34-19-C-b-3-3.xyz.zip
+
+Do odtworzenia danych skopiuj te trzy pliki pod oryginalnymi nazwami do
+katalogu z tym opisem. Wymagane są Python z NumPy, SciPy i Pillow oraz
+Node.js z pakietem sharp. Wykonaj kolejno
+
+    node narzedzia/radom-orto.cjs
+    python narzedzia/radom-nmt.py
+    python narzedzia/radom.py
+    node narzedzia/offline.cjs Szambowozy-Wrak-Race-Lask.html
+
+Wynikiem są pliki dist/textures/radom-orto.jpg i dist/assets/radom.js
+oraz lokalna gra HTML. Skrypty zastępują wygenerowane wcześniej wersje.
+
+WRAK RACE ŁASK · PRZYGOTOWANIE DANYCH
+
+Dane GUGiK, Państwowy Zasób Geodezyjny i Kartograficzny. Arkusze M-34-15-A-b-3-3
+i M-34-15-A-b-3-4. PL-1992. Pomiar 2012 ma układ wysokości PL-KRON86-NH,
+późniejsze pomiary PL-EVRF2007-NH. Każdy przekrój jest liczony wewnątrz
+jednego rocznika. Porównanie nie korzysta z bezwzględnych różnic między
+układami. WFS Geoportalu, warstwy skorowidzów ALS, NMT i ORTO.
+https://www.geoportal.gov.pl/pl/dane/dane-pomiarowe-lidar-lidar/
+
+2012-03-22  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4810/4810_201378_M-34-15-A-b-3-4-3.laz
+2012-03-22  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4810/4810_201373_M-34-15-A-b-3-3-2.laz
+2012-03-22  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4810/4810_201375_M-34-15-A-b-3-3-4.laz
+2012-03-22  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/4810/4810_201376_M-34-15-A-b-3-4-1.laz
+2018-04-22  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/70014/70014_809761_M-34-15-A-b-3-3.xyz.zip
+2018-04-22  https://opendata.geoportal.gov.pl/NumDaneWys/NMT/70015/70015_810242_M-34-15-A-b-3-4.xyz.zip
+2018-04-22  https://opendata.geoportal.gov.pl/ortofotomapa/70012/70012_751983_M-34-15-A-b-3-4.tif
+2018-04-22  https://opendata.geoportal.gov.pl/ortofotomapa/70012/70012_751982_M-34-15-A-b-3-3.tif
+2022-03-28  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/76780/76780_1293947_M-34-15-A-b-3-4-3-1.laz
+2022-03-28  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/76780/76780_1293935_M-34-15-A-b-3-3-4-2.laz
+2022-03-28  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/76780/76780_1293929_M-34-15-A-b-3-3-2-4.laz
+2022-03-28  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/76780/76780_1293940_M-34-15-A-b-3-4-1-3.laz
+2024-04-27  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/79462/79462_1501620_M-34-15-A-b-3-3-2-4.laz
+2024-04-27  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/79462/79462_1501637_M-34-15-A-b-3-4-3-1.laz
+2024-04-27  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/79462/79462_1501626_M-34-15-A-b-3-3-4-2.laz
+2024-04-27  https://opendata.geoportal.gov.pl/NumDaneWys/DanePomiaroweLAZ/79462/79462_1501631_M-34-15-A-b-3-4-1-3.laz
+
+Do uruchomienia gry nie potrzeba żadnego z tych pobrań. Aby przeliczyć
+teren samodzielnie, zapisz źródła pod oryginalnymi nazwami w odrębnym
+katalogu dane-lask. Użyj Pythona z NumPy, SciPy, Pillow, laspy i lazrs
+oraz Node.js z pakietem sharp. Wykonaj z katalogu tego opisu
+
+    python narzedzia/lask-lidar.py dane-lask
+    python narzedzia/lask_os.py dane-lask
+    node narzedzia/lask-orto.cjs dane-lask
+    python narzedzia/lask.py dane-lask
+    node narzedzia/offline.cjs Szambowozy-Wrak-Race-Lask.html
+
+Przy wymianie źródeł LAZ użyj nowego katalogu roboczego, ponieważ pierwszy
+skrypt korzysta z pamięci podręcznej pointsROK.npy. Wynikowe tekstury,
+model terenu, oś i drzewa znajdują się w dist. Moduł laskmesh.js przygotowuje
+siatkę wyświetlaną w grze. Pełne źródła pomiarowe pozostają w Geoportalu.
