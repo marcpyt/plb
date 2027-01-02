@@ -28,9 +28,10 @@
   p { color: #c0d0c7; margin: 0; font-size: 14px; }
   nav { margin: 18px 0; }
   nav a { color: #c0d0c7; font-weight: 650; }
-  #tracks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+  #tracks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
   #tracks a { display: grid; place-items: center; min-height: 44px; padding: 9px 5px; border: 1px solid #ffffff2e; border-radius: 8px; text-align: center; text-wrap: balance; }
-  #tracks #klapowo { grid-column: 1 / -1; }
+  #tracks a { grid-column: span 2; }
+  #tracks a:nth-child(n+7) { grid-column: span 3; }
   #tracks a[aria-current] { color: #ff986f; border-color: #fa652e; background: #fa652e12; }
   #directions { flex-wrap: wrap; gap: 6px; font-size: 14px; color: #c0d0c7; }
   #directions span { margin-right: 8px; }
@@ -44,6 +45,7 @@
   td:first-child, th:first-child { text-align: center; width: 50px; color: #bfd0c5; }
   td:nth-child(2) { overflow-wrap: anywhere; }
   td:nth-child(3) { color: #bfd0c5; font-size: 14px; }
+  td:nth-child(4) { color: #9fb2a6; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   td:last-child, th:last-child { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
   tbody tr:first-child { background: #fa652e12; }
   tbody tr:first-child td:first-child, tbody tr:first-child td:last-child { color: #ff986f; font-weight: 750; }
@@ -61,6 +63,7 @@
     th, td { padding: 12px 6px; font-size: 13px; }
     th:first-child, td:first-child { width: 28px; }
     td:nth-child(3) { font-size: 12px; }
+    td:nth-child(4) { font-size: 11px; }
     th:last-child, td:last-child { padding-right: 10px; }
   }
 </style>
@@ -84,6 +87,8 @@
     <a href="?tor=radom" id="radom">Radom</a>
     <a href="?tor=lask" id="lask">Wrak Race Łask</a>
     <a href="?tor=klapowo" id="klapowo">Wylewisko Klapowo</a>
+    <a href="?tor=jelenie" id="jelenie">Jelenie Wraki</a>
+    <a href="?tor=jelenie24" id="jelenie24">Jelenie Wraki 2024</a>
   </nav>
   <nav id="directions" aria-label="Kierunek jazdy">
     <span>Kierunek</span>
@@ -92,14 +97,14 @@
   </nav>
   <section>
     <table hidden>
-      <thead><tr><th scope="col" aria-label="Miejsce">#</th><th scope="col">Gracz</th><th scope="col">Pojazd</th><th scope="col">Czas</th></tr></thead>
+      <thead><tr><th scope="col" aria-label="Miejsce">#</th><th scope="col">Gracz</th><th scope="col">Pojazd</th><th scope="col">Dodano</th><th scope="col">Czas</th></tr></thead>
       <tbody></tbody>
     </table>
     <p id="status" role="status">Ładowanie wyników…</p>
   </section>
 </main>
 <script type="module">
-  import { courseKey } from './assets/directions.js?v=klapowo1';
+  import { courseKey } from './assets/directions.js?v=klapowo2';
   const vehicles = { barracuda: 'Barachłuda', st4: 'Padlina', sruba: 'Śruba', pawol: 'Pawol', luki: 'Luki', wiktorowoz: 'Wiktorowóz', bujak: 'Bujak ST4', cvtmt: 'CVT MT', bakowoz: 'Bąkowóz', tomalowoz: 'Tomalowóz', kaimek: 'Kaimek', jarecki: 'Jarecki' };
   const requested = new URLSearchParams(location.search).get('tor');
   const tracks = Array.from(document.querySelectorAll('#tracks a'));
@@ -140,7 +145,11 @@
       table.setAttribute('aria-label', 'Najlepsze czasy – ' + label);
       data.scores.forEach((score, index) => {
         const row = table.tBodies[0].insertRow();
-        for (const value of [index + 1, score.name, vehicles[score.vehicle] || score.vehicle, formatTime(score.ms)]) {
+        const added = score.at ? new Date(score.at) : null;
+        const when = added && !isNaN(added)
+          ? added.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '')
+          : '';
+        for (const value of [index + 1, score.name, vehicles[score.vehicle] || score.vehicle, when, formatTime(score.ms)]) {
           row.insertCell().textContent = value;
         }
       });

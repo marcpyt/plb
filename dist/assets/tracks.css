@@ -14,10 +14,10 @@
 #menu button:focus-visible,#menu input:focus-visible{outline:2px solid #feae67;outline-offset:2px}
 #menu .lbl{font-size:10px;color:#b9ccc6;opacity:1;font-weight:750;text-transform:uppercase;letter-spacing:1.6px;margin:0 0 7px}
 #menu #name{background:#0b1415;border-color:#53615b;padding:9px 12px;font-size:15px;margin:0 0 15px}
-/* Dwa rzędy po trzy tory oraz jeden poziomy przycisk. */
-#tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr auto;gap:7px;margin:0 0 12px}
+/* Osiem tras w trzech rzędach, po dwie na dole. */
+#tracks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1fr 1fr auto;gap:7px;margin:0 0 12px}
 #tracks button{
-  display:grid;grid-template-columns:minmax(0,1fr) 35%;grid-template-rows:1fr auto auto;
+  grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr) 35%;grid-template-rows:1fr auto auto;
   align-items:center;gap:2px 4px;min-width:0;min-height:72px;padding:7px 8px;
   background:#1a2828;border:1px solid #475650;border-radius:8px;color:#fff;text-align:left;line-height:1.15;
 }
@@ -28,13 +28,14 @@
 #tracks svg{display:block;grid-column:2;grid-row:2/4;width:100%;height:34px;overflow:visible}
 #tracks svg path{stroke:#adbdba;stroke-linejoin:round;stroke-width:1.4px;vector-effect:non-scaling-stroke;fill:none}
 #tracks button[data-track="olszyna2"] svg path{stroke-width:1.15px}
-#tracks button[data-track="klapowo"]{
-  grid-column:1/-1;grid-template-columns:minmax(0,1fr) 22% auto;grid-template-rows:auto;
-  min-height:44px;padding:4px 10px;column-gap:9px;
+#tracks button:nth-child(n+7){
+  grid-column:span 2;grid-template-columns:minmax(0,1fr) 26%;grid-template-rows:1fr auto;
+  min-height:44px;padding:4px 8px;column-gap:5px;
 }
-#tracks button[data-track="klapowo"] span{display:flex;align-items:baseline;gap:12px}
-#tracks button[data-track="klapowo"] svg{grid-row:1;height:32px}
-#tracks button[data-track="klapowo"] b{grid-column:-2;grid-row:1}
+#tracks button:nth-child(n+7) strong{grid-column:1}
+#tracks button:nth-child(n+7) small{display:none}
+#tracks button:nth-child(n+7) svg{grid-row:1/3;height:32px}
+#tracks button:nth-child(n+7) b{grid-column:1;grid-row:2}
 #tracks svg circle{fill:#fff}
 #tracks [aria-pressed=true]{border:1px solid var(--hot);box-shadow:inset 0 0 0 .5px var(--hot);background:linear-gradient(125deg,#4d3121,#2c261f)}
 #tracks [aria-pressed=true] path{stroke:var(--hot)}
@@ -144,8 +145,8 @@
  #tracks small{display:none}
  #tracks b{grid-row:2;font-size:10px}
  #tracks svg{grid-row:2;height:19px}
- #tracks button[data-track="klapowo"]{min-height:38px;padding:3px 6px}
- #tracks button[data-track="klapowo"] svg{height:28px}
+ #tracks button:nth-child(n+7){min-height:38px;padding:3px 6px}
+ #tracks button:nth-child(n+7) svg{height:28px}
  #direction button{padding:5px 3px;font-size:11px}
  #menu .sub{margin-bottom:5px}
  #menu #routePreview{height:clamp(95px,36vh,172px)}
@@ -191,7 +192,7 @@
 }
 @media(max-width:675px) and (orientation:landscape),(max-width:365px){
  #menu #tracks button{grid-template-columns:1fr;padding-inline:4px}
- #menu #tracks button[data-track="klapowo"]{grid-template-columns:minmax(0,1fr) auto}
+ #menu #tracks button:nth-child(n+7){grid-template-columns:1fr}
  #tracks svg{display:none}
  #tracks strong{font-size:11px}
  #tracks b{font-size:10px}

@@ -21,9 +21,11 @@ const MIN_LAP = [
     'radom'       => 20000, 'radom_rev'       => 20000,
     'lask'        => 14000, 'lask_rev'        => 14000,
     'klapowo'     => 14000, 'klapowo_rev'     => 14000,
+    'jelenie'     => 14000, 'jelenie_rev'     => 14000,
+    'jelenie24'   => 14000, 'jelenie24_rev'   => 14000,
 ];
 const MAX_TOTAL_MS = 1800000;
-const TOP = 10;
+const TOP = 999;
 const RATE_MAX = 30;               // zapytań na minutę na IP
 
 header('Content-Type: application/json; charset=utf-8');

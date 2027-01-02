@@ -61,8 +61,8 @@ const frames = {
     [0.33, -0.48, 0.245, 0.025, 0.241, 0.44, 0.2, 0.22, 0.73, 0.3],
   ],
   tomalowoz: [
-    [0.234, -0.473, 0.208, 0.028, 0.252, 0.397, 0.05, -0.147, 0.72, 0.335],
-    [0.348, -0.48, 0.257, 0.027, 0.247, 0.44, 0.435, 0.009, 0.76, 0.345],
+    [0.157, -0.535, 0.181, 0.028, 0.212, 0.45, 0.125, -0.054, 0.78, 0.305],
+    [0.175, -0.515, 0.232, 0.015, 0.218, 0.385, 0.366, 0.120, 0.82, 0.328],
   ],
 };
 const cache = new Map();
@@ -250,7 +250,9 @@ function framePoints(root) {
   };
 }
 export function buildSuspension(root, spec, wheels, options) {
-  const nearest = framePoints(root),
+  const tomal = spec.key === "tomalowoz";
+  // Punkty ramy modelu pokrywają się z osiami tulei.
+  const nearest = tomal ? () => null : framePoints(root),
     rig = new Group();
   rig.name = "Zawieszenie";
   root.add(rig);
@@ -265,7 +267,11 @@ export function buildSuspension(root, spec, wheels, options) {
   const arms = [0, 1].map((i) =>
     makeBatch(rig, tube, Array.isArray(options.armMat) ? options.armMat[i] : options.armMat, 16),
   );
-  const springs = options.springMat.map((m) => makeBatch(rig, coil, m, 2));
+  // Dodatkowe ukośne profile spinające dolne trójkąty z podparciem sprężyny.
+  const webs = tomal ? [0,1].map(i=>makeBatch(rig,tube,options.armMat,8)) : null;
+  const reservoirs = tomal ? makeBatch(rig,tube,bright,4) : null;
+  const helix = tomal ? new Tube(new Helix(), 144, .0105, 7, false) : coil;
+  const springs = options.springMat.map((m) => makeBatch(rig, helix, m, 2));
   function mount(p, zAxis = true) {
     const q = nearest(p);
     if (q && p.distanceToSquared(q) > 0.0001) metal()(p, q, 0.023);
@@ -290,6 +296,7 @@ export function buildSuspension(root, spec, wheels, options) {
     const point = (x, y, dz = 0) => V(sign * x, y, z + dz);
     const top = point(g.topX, g.topY, g.topZ);
     mount(top, false);
+    if(tomal)metal()(top,point(g.topX,g.topY,g.topZ-.086),.019);
     const carrier = point(g.x, g.y),
       high = point(g.upperX, g.upperY);
     const low1 = point(g.x, g.y, g.dz),
@@ -315,6 +322,8 @@ export function buildSuspension(root, spec, wheels, options) {
     const fdIn = V(),
       fdZ = z - 0.03;
     const [upperPin, lowerPin, eyePin, topPin, knuckle, shaftPin] = Array.from({ length: 6 }, bits);
+    const web=tomal ? [webs[m](),webs[m](),webs[m](),webs[m]()] : null;
+    const can=tomal ? reservoirs() : null;
     const shock = bodies(),
       spring = springs[m]();
     topPin(top, top, 0.037);
@@ -341,13 +350,20 @@ export function buildSuspension(root, spec, wheels, options) {
       wheel.pivot.position.copy(outer);
       wheel.pivot.rotation.set(0, front ? steer : 0, sign * p.camber, "ZYX");
       wheel.spin.rotation.x = spin;
-      legA(low1, lower, 0.021);
-      legB(low2, lower, 0.021);
+      legA(low1, lower, tomal && front ? .029 : .021);
+      legB(low2, lower, tomal && front ? .029 : .021);
       legC(high1, upper, 0.017);
       legD(high2, upper, 0.017);
       left.lerpVectors(low1, lower, g.ratio);
       right.lerpVectors(low2, lower, g.ratio);
       cross(left, right, 0.021);
+      if(web){
+        const p=tmp.lerpVectors(low1,lower,.26),q=local.lerpVectors(low2,lower,.26);
+        web[0](p,q,.015);
+        web[1](p,right,.015);
+        web[2](q,left,.015);
+        web[3](low1,low2,.023);
+      }
       brace(tmp.lerpVectors(high1, upper, 0.14), local.lerpVectors(high2, upper, 0.14), 0.013);
       // Dolne ucho leży na poprzeczce dolnego wahacza przy dowolnym ugięciu.
       base.lerpVectors(left, right, 0.5);
@@ -358,6 +374,11 @@ export function buildSuspension(root, spec, wheels, options) {
       upperPin(upper, upper, 0.038);
       lowerPin(lower, lower, 0.04);
       stub(outer, tmp.copy(outer).addScaledVector(local.subVectors(outer, inboard), -0.73), 0.061);
+      if(can){
+        tmp.copy(top);tmp.z-=.086;
+        local.lerpVectors(top,base,.31);local.z-=.086;
+        can(tmp,local,.031);
+      }
       const len = base.distanceTo(top);
       const along = (d) => tmp.lerpVectors(top, base, clamp(d / len, 0, 1));
       const bodyLen = Math.min(front ? 0.196 : 0.295, len * 0.68);

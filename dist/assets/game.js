@@ -86,19 +86,27 @@ import {
   yl,
   yt,
 } from "./engine.js";
-import { route } from "./route.js?v=klapowo1";
-import { mxRoute } from "./stanislawka.js?v=klapowo1";
-import { dakarRoute } from "./dakar.js?v=klapowo1";
-import { createTrack } from "./terrain.js?v=klapowo1";
-import { olszyna2Route } from "./olszyna2.js?v=klapowo1";
-import { radomRoute } from "./radom.js?v=klapowo1";
-import { laskRoute } from "./lask.js?v=klapowo1";
-import { klapowoRoute } from "./klapowo.js?v=klapowo1";
-import { courseKey } from "./directions.js?v=klapowo1";
-import { laskMesh } from "./laskmesh.js?v=klapowo1";
-import { axleSetup, makeAxles, syncWheels, buildSuspension } from "./suspension.js?v=klapowo1";
-import { setupShowroom } from "./showroom.js?v=klapowo1";
-import { createNet } from "./net.js?v=klapowo1";
+import { makePowertrain } from "./powertrain.js?v=shift2";
+import { installMotors } from "./motorUI.js?v=shift2";
+import { route } from "./route.js?v=plb1";
+import { olszynaSzRoute } from "./olszyna-sz.js?v=sz2";
+import { applyClassicSpecs, classicStep, classicZones, classicPuddles } from "./classic.js?v=sz2";
+import { mxRoute } from "./stanislawka.js?v=plb1";
+import { dakarRoute } from "./dakar.js?v=plb1";
+import { createTrack } from "./terrain.js?v=klapowo2";
+import { olszyna2Route } from "./olszyna2.js?v=plb1";
+import { radomRoute } from "./radom.js?v=plb1";
+import { laskRoute } from "./lask.js?v=plb1";
+import { wrakiCurrent, wraki2024 } from "./wraki.js?v=jw2";
+import { wrakiSurface } from "./wrakisurface.js?v=jw2";
+import { installWalls } from "./tirewalls.js?v=jw2";
+import { terrainPuddles } from "./puddles.js?v=jw2";
+import { klapowoRoute } from "./klapowo.js?v=klapowo2";
+import { courseKey } from "./directions.js?v=klapowo2";
+import { laskMesh } from "./laskmesh.js?v=plb1";
+import { axleSetup, makeAxles, syncWheels, buildSuspension } from "./suspension.js?v=tomal1";
+import { setupShowroom } from "./showroom.js?v=m1";
+import { createNet } from "./net.js?v=plb1";
 // Ustawienia prywatności mogą wyłączać pamięć przeglądarki.
 const preferences = {
   getItem(key) {
@@ -119,12 +127,17 @@ const onlineMode = true;
 let net = null;
 // Przeładowanie zwalnia poprzednią scenę WebGL i świat Rapiera.
 const tracks = {
-  tor: {key:"tor", name:"Olszyna Motopark", roadHalf:4.6, data:route,
-    region:"Dolny Śląsk", credit:"Trasa © OpenStreetMap contributors (ODbL) · ortofotomapa, LiDAR 2021 i NMT 2025 © GUGiK"},
+  // Olszyna Motopark działa jak w wersji plbsz: trasa, teren, fizyka i dane pojazdów (assets/olszyna-sz.js, assets/classic.js).
+  tor: {key:"tor", name:"Olszyna Motopark", roadHalf:4.6, data:olszynaSzRoute,
+    region:"Dolny Śląsk", credit:"Trasa © OpenStreetMap contributors (ODbL) · ortofotomapa i NMT z LiDAR © GUGiK · fizyka klasyczna"},
   olszyna2: {key:"olszyna2", name:"Olszyna Motopark II", roadHalf:3.72, data:olszyna2Route,
     region:"Dolny Śląsk  ·  2017", credit:"Układ z 2017 r. według szkicu · ortofotomapa i NMT 2016, skan LiDAR 2021 © GUGiK"},
   lask: {key:"lask", name:"Wrak Race Łask", roadHalf:3.85, data:laskRoute,
     region:"Torfianka  ·  Łódzkie", credit:"Torfianka · ortofotomapa i północny nawrót 2018 · LiDAR 2024 © GUGiK · siatka toru 25 cm"},
+  jelenie: {key:"jelenie", name:"Jelenie Wraki", roadHalf:3.25, data:wrakiCurrent,
+    region:"Jelenia Góra  ·  2025", credit:"LiDAR 2024 i ortofotomapa 2025 © GUGiK · beton, ziemia i gruz · siatka 25 cm"},
+  jelenie24: {key:"jelenie24", name:"Jelenie Wraki 2024", roadHalf:3.25, data:wraki2024,
+    region:"Jelenia Góra  ·  2024", credit:"LiDAR i ortofotomapa z lipca 2024 © GUGiK · układ według szkicu · siatka 25 cm"},
   klapowo: {key:"klapowo", name:"Wylewisko Klapowo", roadHalf:3.85, data:klapowoRoute,
     region:"Klapowo  ·  2024", credit:"Ortofotomapa i LiDAR 2024 © GUGiK · siatka 25 cm · wydłużony północny nawrót według szkicu"},
   radom: {key:"radom", name:"Radom", roadHalf:3.58, data:radomRoute,
@@ -142,11 +155,14 @@ const trackQuery = new URLSearchParams(location.search).get("tor") || preference
   isDakar = baseKey === "dakar",
   isMX = baseKey === "stanislawka",
   isOlszyna = baseKey === "tor",
+  classicPhysics = isOlszyna,
   isO2 = baseKey === "olszyna2",
   isRadom = baseKey === "radom",
   isLask = baseKey === "lask",
   isKlapowo = baseKey === "klapowo",
-  highDetail = isLask || isKlapowo,
+  isJelenie = baseKey === "jelenie" || baseKey === "jelenie24",
+  highDetail = isLask || isKlapowo || isJelenie,
+  sideStart = isKlapowo || isJelenie,
   gridCells = trackInfo.data.cells || 440,
   gridSize = gridCells + 1,
   gridArea = gridSize*gridSize,
@@ -155,7 +171,13 @@ const trackQuery = new URLSearchParams(location.search).get("tor") || preference
 document.getElementById("loading").textContent = "Wczytywanie · " + trackInfo.name + " · " + directionLabel;
 var terrainStep = trackInfo.data.size/gridCells,
   roadHalfWidth = 6.5,
-  routeSamples = isKlapowo ? 1200 : isLask ? 900 : isO2 ? 1600 : isRadom ? 1400 : 1000;
+  routeSamples = isJelenie ? 1120 : isKlapowo ? 1200 : isLask ? 900 : isO2 ? 1600 : isRadom ? 1400 : 1000;
+function onSlab(x,z) {
+  return isJelenie && surface.road[surface.at(x,z)]>127;
+}
+function onConcrete(x,z) {
+  return isJelenie && surface.concrete(x,z);
+}
 function t5(e, t) {
   let n = Math.imul(e, 374761393) ^ Math.imul(t, 668265263);
   return (((n = Math.imul(n ^ (n >>> 13), 0x4bf19f61)) ^ (n >>> 16)) >>> 0) / 4294967296;
@@ -213,7 +235,7 @@ var trackConfig = {...trackInfo,key:physicalKey,reverse:physicalKey.endsWith("_r
   };
 Object.keys(tireSpecs);
 // Własności brył kolizyjnych i układów napędowych. Odległości w metrach, moc w watach (1 KM = 735,5 W).
-// Moc: 6 KM na każde 100 kg masy, więc wszystkie pojazdy mają ten sam stosunek mocy do masy.
+// Moc: 10 KM na każde 100 kg masy, więc wszystkie pojazdy mają ten sam stosunek mocy do masy.
 // launch = siła napędowa przy ruszaniu ≈ 0,95 g · masa, powyżej ogranicza ją moc.
 var vehicleSpecs = {
   barracuda: {
@@ -228,7 +250,7 @@ var vehicleSpecs = {
     vmax: 30,
     drive: `rwd`,
     noReverse: !0,
-    power: 26478, // 36 KM
+    power: 44130, // 60 KM
     launch: 5600,
     eye: { x: 0, y: 0.38, z: 0.17 },
     col: { hx: 0.72, hy: 0.3, hz: 1.5, y: -0.2, z: -0.15 },
@@ -245,7 +267,7 @@ var vehicleSpecs = {
     mass: 900,
     vmax: 29.5,
     drive: `rwd`,
-    power: 39717, // 54 KM
+    power: 66195, // 90 KM
     launch: 8400,
     eye: { x: 0.273, y: 0.29, z: 0.006 },
     col: { hx: 0.72, hy: 0.3, hz: 1.55, y: -0.2, z: -0.12 },
@@ -262,7 +284,7 @@ var vehicleSpecs = {
     mass: 600,
     vmax: 29.5,
     drive: `awd`,
-    power: 26478, // 36 KM
+    power: 44130, // 60 KM
     launch: 5300,
     eye: { x: 0.27, y: 0.34, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.55, y: -0.2, z: -0.12 },
@@ -279,7 +301,7 @@ var vehicleSpecs = {
     mass: 600,
     vmax: 30,
     drive: `rwd`,
-    power: 26478, // 36 KM
+    power: 44130, // 60 KM
     launch: 5600,
     eye: { x: 0.26, y: 0.34, z: -0.22 },
     col: { hx: 0.72, hy: 0.3, hz: 1.5, y: -0.2, z: -0.14 },
@@ -296,7 +318,7 @@ var vehicleSpecs = {
     mass: 800,
     vmax: 30,
     drive: `rwd`,
-    power: 35304, // 48 KM
+    power: 58840, // 80 KM
     launch: 7500,
     eye: { x: 0, y: 0.4, z: -0.22 },
     col: { hx: 0.72, hy: 0.3, hz: 1.45, y: -0.2, z: -0.14 },
@@ -313,7 +335,7 @@ var vehicleSpecs = {
     mass: 1000,
     vmax: 30,
     drive: `rwd`,
-    power: 44130, // 60 KM
+    power: 73550, // 100 KM
     launch: 9300,
     eye: { x: 0.27, y: 0.34, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.13 },
@@ -330,7 +352,7 @@ var vehicleSpecs = {
     mass: 820,
     vmax: 30.5,
     drive: `awd`,
-    power: 36187, // 49,2 KM
+    power: 60311, // 82 KM
     launch: 7600,
     eye: { x: 0, y: 0.4, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.14 },
@@ -347,7 +369,7 @@ var vehicleSpecs = {
     mass: 1200,
     vmax: 30,
     drive: `awd`,
-    power: 52956, // 72 KM
+    power: 88260, // 120 KM
     launch: 11200,
     eye: { x: 0.27, y: 0.34, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.14 },
@@ -356,18 +378,18 @@ var vehicleSpecs = {
   tomalowoz: {
     key: `tomalowoz`,
     name: `Tomalowóz`,
-    wheelbase: 2.3,
-    wheelX: 0.9,
-    wheelRadius: 0.37,
-    rest: 0.56,
-    wheelY: -0.02,
+    wheelbase: 2.6,
+    wheelX: 0.815,
+    wheelRadius: 0.34,
+    rest: 0.5,
+    wheelY: -0.005,
     mass: 880,
     vmax: 30,
     drive: `rwd`,
-    power: 38834, // 52,8 KM
+    power: 64724, // 88 KM
     launch: 8200,
-    eye: { x: 0.27, y: 0.34, z: -0.22 },
-    col: { hx: 0.76, hy: 0.3, hz: 1.55, y: -0.2, z: -0.14 },
+    eye: { x: 0.273, y: 0.346, z: -0.205 },
+    col: { hx: 0.565, hy: 0.382, hz: 1.535, y: -0.115, z: -0.015 },
     baseY: -0.5,
   },
   sruba: {
@@ -382,7 +404,7 @@ var vehicleSpecs = {
     vmax: 30,
     drive: `rwd`,
     noReverse: !0,
-    power: 26478, // 36 KM
+    power: 44130, // 60 KM
     launch: 5600,
     eye: { x: 0, y: 0.4, z: -0.22 },
     col: { hx: 0.74, hy: 0.3, hz: 1.5, y: -0.2, z: -0.15 },
@@ -399,7 +421,7 @@ var vehicleSpecs = {
     mass: 880,
     vmax: 30.5,
     drive: `awd`,
-    power: 38834, // 52,8 KM
+    power: 64724, // 88 KM
     launch: 8200,
     eye: { x: 0.29, y: 0.33, z: -0.12 },
     col: { hx: 0.76, hy: 0.3, hz: 1.68, y: -0.2, z: 0 },
@@ -416,7 +438,7 @@ var vehicleSpecs = {
     mass: 700,
     vmax: 30,
     drive: `rwd`,
-    power: 30891, // 42 KM
+    power: 51485, // 70 KM
     launch: 6500,
     eye: { x: 0.28, y: 0.27, z: -0.22 },
     col: { hx: 0.72, hy: 0.3, hz: 1.42, y: -0.2, z: -0.03 },
@@ -424,6 +446,8 @@ var vehicleSpecs = {
   },
 };
 for (let e of Object.values(vehicleSpecs)) e.wheelZ = e.wheelbase / 2;
+// Na Olszynie masy, moce i napęd jak w plbsz (wszystkie pojazdy z napędem na tył).
+if (classicPhysics) applyClassicSpecs(vehicleSpecs);
 var handling = {
     muRoad: 1.4,
     muOff: 1.1,
@@ -434,7 +458,7 @@ var handling = {
     wheelI: 1.1,
     driveI: 2.2,
     brakeT: 900,
-    // Hamulec ręczny jak dawniej: mocny i natychmiastowy, wyraźnie zarzuca tyłem.
+    // Hamulec ręczny jak na Olszynie (fizyka klasyczna): mocny, natychmiastowy, zarzuca tyłem.
     hbT: 2600,
     hbGrip: 0.45,
     hbOn: 0.001,
@@ -458,7 +482,7 @@ var handling = {
     threshold: 6e3,
     impulse0: 700,
     impulse1: 14e3,
-    weight: { tree: 1, rock: 0.9, building: 1, car: 0.6, ground: 0.35 },
+    weight: { tireWall: .38, tree: 1, rock: 0.9, building: 1, car: 0.6, ground: 0.35 },
     powerLoss: 0.45,
     vmaxLoss: 0.25,
     pull: 0.12,
@@ -487,6 +511,7 @@ var f5 = (e, t, n) => {
     ) {
       ((this.tire = u || tireSpecs.bighorn),
         (this.spec = l),
+        (this.gearbox = makePowertrain(l)),
         (this.gripMul = 1),
         (this.zoneGrip = 1),
         (this.zoneDrag = 0),
@@ -572,6 +597,7 @@ var f5 = (e, t, n) => {
       let c = r.translation(),
         l = this.track.distAt(c.x, c.z),
         u = 1 - f5(roadHalfWidth - 1, roadHalfWidth + 3, l);
+      if(isJelenie && onSlab(c.x,c.z))u=1;
       this.onRoad = u;
       let d = this.damage,
         f = i.vmax * this.speedFactor * (0.62 + 0.38 * u) * (1 - damageConfig.vmaxLoss * d),
@@ -635,6 +661,12 @@ var f5 = (e, t, n) => {
           D = C.x + w.y * S - w.z * y,
           te = C.y + w.z * v - w.x * S,
           ne = C.z + w.x * y - w.y * v;
+        // Każde koło może mieć inną przyczepność na granicy betonu i pobocza.
+        // Zachowujemy mnożniki pogody, kałuż i ustawienia opon.
+        let friction=x;
+        if(isJelenie){
+          friction=surface.grip(r.x,r.z,a.muRoad*1.10*this.tire.road,a.muOff*this.tire.off)*this.gripMul*this.zoneGrip;
+        }
         ((n.fz = Math.max(0, t.wheelSuspensionForce(e) || 0)),
           (n.f = [l, u, d]),
           (n.l = [m, h, _]),
@@ -642,7 +674,7 @@ var f5 = (e, t, n) => {
           (n.n = i),
           (n.vx = D * l + te * u + ne * d),
           (n.vy = D * m + te * h + ne * _),
-          (n.D = x * n.fz * (e < 2 ? 1 : a.rearLat * (1 - (1 - a.hbGrip) * b))),
+          (n.D = friction * n.fz * (e < 2 ? 1 : a.rearLat * (1 - (1 - a.hbGrip) * b))),
           (n.ta = Math.tan(Math.atan2(n.vy, Math.max(Math.abs(n.vx), a.vLow)))));
       }
       let te = (e, t) => {
@@ -657,16 +689,16 @@ var f5 = (e, t, n) => {
         awd = i.drive === `awd`,
         fs = awd ? a.awdFront : 0,
         ne = (awd ? fs * this.omega[0] + (1 - fs) * this.omega[2] : this.omega[2]) * o,
+        force = this.gearbox.update(e,ne,s,_),
         re = 0;
       if (
         (_ > 0
           ? (re =
-              _ *
               (1 - damageConfig.powerLoss * d) *
-              Math.min(i.launch, i.power / Math.max(Math.abs(ne), 0.5)) *
+              force *
               o *
               Math.max(0, 1 - (Math.max(0, ne) / f) ** 4))
-          : _ < 0 && (re = _ * i.launch * 0.5 * o * Math.max(0, 1 - (Math.max(0, -ne) / (f * 0.35)) ** 3)),
+          : _ < 0 && (re = -Math.min(force,i.launch*.5) * o * Math.max(0, 1 - (Math.max(0, -ne) / (f * 0.35)) ** 3)),
         this.tc && re !== 0)
       ) {
         // Kontrola trakcji: przy 100–320 KM i gazie 0/1 z klawiatury koła bez niej tylko buksują.
@@ -689,10 +721,10 @@ var f5 = (e, t, n) => {
       Math.abs(_) < 0.05 &&
         !v &&
         !b &&
-        ((ie[0] += (a.engineBrake * fs) / 2),
-        (ie[1] += (a.engineBrake * fs) / 2),
-        (ie[2] += (a.engineBrake * (1 - fs)) / 2),
-        (ie[3] += (a.engineBrake * (1 - fs)) / 2));
+        ((ie[0] += (a.engineBrake * this.gearbox.braking * fs) / 2),
+        (ie[1] += (a.engineBrake * this.gearbox.braking * fs) / 2),
+        (ie[2] += (a.engineBrake * this.gearbox.braking * (1 - fs)) / 2),
+        (ie[3] += (a.engineBrake * this.gearbox.braking * (1 - fs)) / 2));
       let k = e / a.sub,
         ae = [
           [0, 0],
@@ -703,8 +735,11 @@ var f5 = (e, t, n) => {
         oe = this.omega;
       for (let e = 0; e < a.sub; e++) {
         // 4x4: przednia oś jako sztywny wał z częścią momentu, sprzężona lepko z tylną.
-        let cpl = awd ? a.awdLock * (oe[0] - oe[2]) : 0;
-        if (awd) {
+        // Zaciągnięty ręczny rozłącza sprzęgło międzyosiowe, żeby przód nie napędzał zablokowanego tyłu.
+        // Przy ręcznym przednie koła toczą się swobodnie (jak w aucie z napędem na tył), więc tył zarzuca tak samo.
+        const frontSpool = awd && b < 0.5;
+        let cpl = frontSpool ? a.awdLock * (oe[0] - oe[2]) : 0;
+        if (frontSpool) {
           let f0 = te(O[0], oe[0]),
             f1 = te(O[1], oe[0]),
             g0 = te(O[0], oe[0] + 0.05),
@@ -813,6 +848,7 @@ var f5 = (e, t, n) => {
         this.body.setLinvel({ x: 0, y: 0, z: 0 }, !0),
         this.body.setAngvel({ x: 0, y: 0, z: 0 }, !0),
         this.omega.fill(0),
+        this.gearbox.reset(),
         (this.hb = 0));
     }
   };
@@ -854,7 +890,10 @@ var difficultyPresets = {
         this.idx=at;
         this.cum=at;
         this.offDist=Math.sqrt(best);
-        if(at>=0)this.entering=false;
+        if(at>=0){
+          this.entering=false;
+          this.idx=this.cum=lane.join+at;
+        }
         return;
       }
       let n = this.track.P,
@@ -866,6 +905,8 @@ var difficultyPresets = {
           s = n[r].x - e,
           c = n[r].z - t,
           l = s * s + c * c;
+        const hill=this.track.ridgeAt[r];
+        if(hill) l=Math.min(l,(hill.x-e)**2+(hill.z-t)**2);
         l < i && ((i = l), (a = r));
       }
       ((this.cum +=
@@ -1024,6 +1065,16 @@ var difficultyPresets = {
           h = c.z + d * p - t,
           g = m * m + h * h;
         g < a && ((a = g), (o = p > 0.5 ? (r + 1) % routeSamples : r));
+        // Druga nitka ma ten sam kilometraż i osobne krawędzie.
+        if(!this.entering){
+          const h=this.track.ridgeAt[r], q=this.track.ridgeAt[r+1];
+          if(h && q){
+            const dx=q.x-h.x, dz=q.z-h.z;
+            const w=Math.min(1,Math.max(0,((e-h.x)*dx+(t-h.z)*dz)/(dx*dx+dz*dz||1)));
+            const dist=(e-h.x-w*dx)**2+(t-h.z-w*dz)**2;
+            if(dist<a){a=dist;o=r+(w>.5?1:0)}
+          }
+        }
       }
       return [Math.sqrt(a), o];
     }
@@ -1034,7 +1085,10 @@ var difficultyPresets = {
       let i = this.track.spacing,
         a = Math.max(4, Math.round(10 / i));
       this.idx = this.near(e, t, this.idx, a)[1];
-      if(this.entering && this.idx>=0)this.entering=false;
+      if(this.entering && this.idx>=0){
+        this.idx+=this.track.approach.join;
+        this.entering=false;
+      }
       let o = roadHalfWidth + b5,
         s = Math.max(6, Math.round(14 / i)),
         c = 0;
@@ -3667,7 +3721,6 @@ var _S = vehicleSpecs.barracuda,
   lC = vehicleSpecs.bakowoz,
   uC = lC.baseY,
   dC = vehicleSpecs.tomalowoz,
-  fC = dC.baseY,
   pC = `
 float dh(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float dn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -3883,12 +3936,13 @@ varying vec3 vWPos;`,
                 ee.push(...d7(bS(600, 10, 0.305 * e), bS(2380, 10, 0.4 * e), 16, X(0.012 * e, 0, 0)));
               return (u7(e, ee), { lampGlass: o, tl: D });
             })(r, e));
-        let s = s7(r, { pos: bS(885, 668, 0), tilt: Math.PI / 2 - 0.55, radius: 0.15 });
+        // Kierownica w miejscu dawnej nieruchomej kierownicy z modelu (środek wieńca, nachylenie 19°).
+        let s = s7(r, { pos: X(0, 0.071, 0.429), tilt: 0.334, radius: 0.151 });
         p7(r, { pos: bS(800, 640, 0), w: 0.36, tilt: 0.7 });
         let c = a7(r, {
             pos: bS(1560, 470, 0),
             head: bS(1600, 880, 0),
-            wheelPos: bS(880, 680, 0),
+            wheelPos: X(0, 0.071, 0.429),
             helmet: [0xf2f2f2, 0xffb21a, 2060256, 0xe23a3a][t % 4],
             suit: 2435894,
           }),
@@ -4536,21 +4590,29 @@ varying vec3 vWPos;`,
       build: withDirtShader(function (e = 1776672, t = 7, n) {
         let r = new bi(),
           i = cloneVehicle(`tomalowoz`, {});
-        i && r.add(i.root);
-        let a = i ? i.mats : {},
-          o = s7(r, { pos: X(0.27, 0.14, 0.3), tilt: Math.PI / 2 - 0.55, radius: 0.17, rimColor: 1315860 });
-        if (o) {
-          let e = new L({ color: 0xc0242c, roughness: 0.5, metalness: 0.3 });
-          for (let t of [0, Math.PI, -Math.PI / 2]) {
-            let n = new I(new uu(0.15, 0.036, 0.014), e);
-            (n.position.set(Math.cos(t) * 0.085, Math.sin(t) * 0.085, 0.002), (n.rotation.z = t), o.add(n));
-          }
+        const a=i?.mats||{};
+        // GLB zawiera kompletne podwozie w pozycji spoczynkowej. W grze jego
+        // odpowiednik wyznacza cztery niezależne położenia z kontrolera Rapiera.
+        const nodes=["FL","FR","RL","RR"].map(id=>i?.root.getObjectByName("Wheel_"+id));
+        if(i){
+          i.root.getObjectByName("Suspension_static")?.removeFromParent();
+          i.root.getObjectByName("Mirrors_static")?.removeFromParent();
+          r.add(i.root);
         }
-        p7(r, { pos: X(0.15, 0.14, 0.5), w: 0.42, tilt: 0.65 });
+        const u=nodes.every(Boolean) ? nodes.map((spin,k)=>{
+          const pivot=new bi(),x=(k%2?-1:1)*dC.wheelX,z=(k<2?1:-1)*dC.wheelZ;
+          spin.position.set(0,0,0);
+          pivot.add(spin);r.add(pivot);
+          return {pivot,spin,x,z};
+        }) : buildWheels(r,dC,{rimColor:0x43ef24,tire:n});
+        let o=i?.root.getObjectByName("Steering");
+        if(o){
+          o.rotation.x=.5;
+        }else o=s7(r,{pos:X(.273,.108,.246),tilt:-.5,radius:.155});
         let s = a7(r, {
-          pos: X(0.27, -0.04, -0.27),
+          pos: X(0.273, -0.04, -0.251),
           head: X(0.27, 0.34, -0.32),
-          wheelPos: X(0.27, 0.14, 0.29),
+          wheelPos: X(0.273, 0.108, 0.246),
           helmet: 1118740,
           suit: 2763824,
           belt: 0xd01a1e,
@@ -4566,40 +4628,26 @@ varying vec3 vWPos;`,
         let c = X(dC.eye.x, dC.eye.y, dC.eye.z),
           l = [1, -1].map((e) =>
             c7(r, {
-              pos: X(e * 0.68, 0.3, 0.42),
-              base: X(e * 0.52, 0.24, 0.45),
+              pos: X(e * 0.675, 0.243, 0.501),
+              base: X(e * 0.522, 0.192, 0.49),
               eye: c,
               shape: `rect`,
               w: 0.17,
               h: 0.1,
               housing: 1316118,
             }),
-          ),
-          u = buildWheels(r, dC, { rimColor: 7329310, tire: n }),
-          d = new ud(0.07, dC.wheelRadius * 0.5, 10, 1, -0.42, 0.84),
-          f = new L({ color: 789516, roughness: 0.9, side: 2 });
-        for (let e of u) {
-          let t = Math.sign(e.x),
-            r = (n && n.width) || 0.27;
-          for (let n = 0; n < 5; n++) {
-            let i = new I(d, f);
-            (i.rotation.set(0, (t * Math.PI) / 2, 0),
-              i.rotateZ((n * Math.PI * 2) / 5 + Math.PI / 5),
-              (i.position.x = t * (r / 2 + 0.014)),
-              e.spin.add(i));
-          }
-        }
-        let p = new L({ color: 7329310, roughness: 0.5, metalness: 0.3 }),
-          m = new L({ color: 2774728, roughness: 0.4, metalness: 0.5 });
+          );
+        const p=new L({color:0x49df20,roughness:.36,metalness:.27});
+        const spring=color=>new L({color,roughness:.32,metalness:.36});
         return {
           group: r,
           wheels: u,
           updateWheel: buildSuspension(r, dC, u, {
-            diff: { y: fC + 0.18 },
-            rack: { y: fC + 0.14, dz: 0.12 },
+            diff: { y: -.395 },
+            rack: { y: -.405, dz: .106 },
             armMat: p,
-            shockMat: new L({ color: 1710877, roughness: 0.35, metalness: 0.7 }),
-            springMat: [m, m],
+            shockMat: new L({ color: 0x343b47, roughness: 0.35, metalness: 0.7 }),
+            springMat: [spring(0x289eee), spring(0x246adb)],
           }),
           spec: dC,
           lampMat: a.lamp,
@@ -4761,7 +4809,7 @@ varying vec3 vWPos;`,
       wet: 0,
       rain: 0,
       night: 0,
-      puddles: 5,
+      puddles: 0,
       mud: 6,
       env: 0.8,
       dirt: 0.8,
@@ -4784,7 +4832,7 @@ varying vec3 vWPos;`,
       wet: 1,
       rain: 1,
       night: 0,
-      puddles: 26,
+      puddles: 6,
       mud: 14,
       env: 0.45,
       dirt: 1.5,
@@ -4807,7 +4855,7 @@ varying vec3 vWPos;`,
       wet: 0.3,
       rain: 0,
       night: 0,
-      puddles: 10,
+      puddles: 2,
       mud: 8,
       env: 0.6,
       dirt: 1.1,
@@ -5199,7 +5247,7 @@ var vw =
       await Promise.all(
         e.map(async (e) => {
           try {
-            loadedModels[e] = (await t.loadAsync(`models/${e}.glb?v=jarecki1`)).scene;
+            loadedModels[e] = (await t.loadAsync(`models/${e}.glb?v=barr1`)).scene;
           } catch (t) {
             console.warn(`Model ${e}.glb niedostępny – używam modelu zastępczego`, t);
           }
@@ -5217,6 +5265,7 @@ var raceTrack = createTrack(trackConfig, routeSamples, Cu),
           ((r.onload = () => t(r)), (r.onerror = n), (r.src = e));
         }))(raceTrack.data.ortho).catch(() => null)
     : null,
+  surface = isJelenie ? wrakiSurface(raceTrack,bw) : null,
   xw = (() => {
     if (!bw) return null;
     let e = document.createElement(`canvas`);
@@ -5326,7 +5375,7 @@ var oT = new P(-0.5, 0.8, 0.35).normalize(),
       [2.5, 0.16],
     ])
       for (let r of [-0.85, 0.85]) {
-        ((i.strokeStyle = `rgba(0,0,0,${highDetail ? t*.24 : t})`), (i.lineWidth = 0.38 * n), i.beginPath());
+        ((i.strokeStyle = `rgba(0,0,0,${isJelenie ? t*.14 : highDetail ? t*.24 : t})`), (i.lineWidth = 0.38 * n), i.beginPath());
         for (let t = 0; t <= routeSamples; t++) {
           let n = raceTrack.P[t % routeSamples],
             a = raceTrack.T[t % routeSamples],
@@ -5359,10 +5408,24 @@ var oT = new P(-0.5, 0.8, 0.35).normalize(),
     }
     i.restore();
 
+    for(const ridge of raceTrack.ridges){
+      i.save();
+      for(const off of [-.87,.87]){
+        i.beginPath();i.strokeStyle="rgba(61,40,25,.35)";i.lineWidth=.4*n;
+        ridge.chain.forEach((p,k,pts)=>{
+          const a=pts[Math.max(k-1,0)],b=pts[Math.min(pts.length-1,k+1)];
+          const len=Math.hypot(b.x-a.x,b.z-a.z)||1;
+          const x=o(p.x+off*(b.z-a.z)/len),z=s(p.z-off*(b.x-a.x)/len);
+          k?i.lineTo(x,z):i.moveTo(x,z);
+        });
+        i.stroke();
+      }
+      i.restore();
+    }
     if(raceTrack.approach){
       i.save();
       for(const off of [-2.32,-.62,.62,2.32]){
-        i.beginPath();i.strokeStyle="rgba(52,29,21,.58)";i.lineWidth=.42*n;
+        i.beginPath();i.strokeStyle=isJelenie?"rgba(28,30,31,.13)":"rgba(52,29,21,.58)";i.lineWidth=.42*n;
         const lane=raceTrack.approach;
         for(let j=-lane.steps;j<=0;j++){
           const p=lane.pointAt(j),d=lane.tangentAt(j),x=o(p.x+d.z*off),z=s(p.z-d.x*off);
@@ -5513,7 +5576,17 @@ var terrainMesh = (function () {
       let i = new Float32Array(distances.length);
       for (let e = 0; e < distances.length; e++)
         i[e] = 1 - hw(roadHalfWidth - 0.6, roadHalfWidth + 1.5, distances[e]);
-      e.setAttribute(`aRoad`, new lo(i, 1));
+      if(isJelenie){
+        const loose=new Uint8Array(2*distances.length), xyz=e.attributes.position.array;
+        for(let j=0;j<distances.length;j++){
+          const cell=surface.at(xyz[3*j],xyz[3*j+2]);
+          i[j]=surface.road[cell]/255;
+          loose[2*j]=surface.earth[cell];
+          loose[2*j+1]=surface.rubble[cell];
+        }
+        e.setAttribute("aLoose",new lo(loose,2,true));
+      }
+      e.setAttribute("aRoad",new lo(i,1));
       let { albedo: a, normal: o } = (function (e) {
           let t = new Float32Array(e * e),
             n = new Float32Array(e * e),
@@ -5597,18 +5670,21 @@ var terrainMesh = (function () {
             .replace(
               `#include <common>`,
               `#include <common>
-attribute float aRoad; varying float vRoad;`,
+attribute float aRoad; varying float vRoad;
+${isJelenie ? "attribute vec2 aLoose; varying vec2 vLoose;" : ""}`,
             )
             .replace(
               `#include <begin_vertex>`,
               `#include <begin_vertex>
-vRoad = aRoad;`,
+vRoad = aRoad;
+${isJelenie ? "vLoose = aLoose;" : ""}`,
             )),
           (e.fragmentShader = e.fragmentShader
             .replace(
               `#include <common>`,
               `#include <common>
-uniform sampler2D uDetail; uniform sampler2D uRuts; uniform sampler2D uGravel; varying float vRoad;`,
+uniform sampler2D uDetail; uniform sampler2D uRuts; uniform sampler2D uGravel; varying float vRoad;
+${isJelenie ? "varying vec2 vLoose;" : ""}`,
             )
             .replace(
               `#include <map_fragment>`,
@@ -5620,7 +5696,25 @@ uniform sampler2D uDetail; uniform sampler2D uRuts; uniform sampler2D uGravel; v
         ${isMX ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.99,1.04,.94), diffuseColor.rgb*vec3(.30,.23,.17)+vec3(.205,.125,.061),vRoad);" : ""}
         ${isO2 ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.09,1.08,.96), min(diffuseColor.rgb,vec3(.58,.51,.42))*.23+vec3(.213,.14,.079),vRoad);" : ""}
         ${isRadom ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.98,1.04,.98), min(diffuseColor.rgb,vec3(.51,.42,.33))*.29+vec3(.198,.128,.077),vRoad);" : ""}
-        ${highDetail ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.05,1.10,1.01),min(diffuseColor.rgb,vec3(.49,.43,.37))*.38+vec3(.158,.099,.063),vRoad);" : ""}
+        ${isJelenie ? `
+        // Betonowe płyty, drobne uziarnienie i ciemniejsze krawędzie spoin.
+        vec2 localXZ = (vec2(vMapUv.x,1.0-vMapUv.y)-0.5)*320.0;
+        vec2 slabUV = mat2(.932,.362,-.362,.932)*localXZ/vec2(4.0,5.0);
+        vec2 seam = abs(fract(slabUV + (g1-.5)*.004 + .5)-.5);
+        vec2 aa = max(fwidth(slabUV),vec2(.0001));
+        vec2 joint = 1.0-smoothstep(vec2(.001),.003+aa,seam);
+        vec3 slab = vec3(.315,.309,.29) + (g1-.5)*.052 + (g2-.5)*.025;
+        slab += .023*sin(dot(floor(slabUV),vec2(17.39,7.53)));
+        slab *= 1.0-.26*max(joint.x,joint.y)*clamp(.015/max(aa.x,aa.y),0.,1.);
+        float loose = clamp(vLoose.x+vLoose.y,0.,1.);
+        float scatter = smoothstep(.47,.62,g1+.20*(g2-.5));
+        vec3 chips = mix(vec3(.103,.087,.07),vec3(.385,.342,.276),scatter);
+        vec3 soil = vec3(.204,.132,.076)*(.64+.46*g1+.30*g2);
+        vec3 cement = slab*.79+min(diffuseColor.rgb,vec3(.62))*.21;
+        vec3 materialColor = cement*(1.-loose)+soil*vLoose.x+chips*vLoose.y;
+        diffuseColor.rgb=mix(diffuseColor.rgb,materialColor,vRoad);
+        dRoad=mix(dRoad,1.0,vRoad*(1.-loose));` : ""}
+        ${highDetail && !isJelenie ? "diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.05,1.10,1.01),min(diffuseColor.rgb,vec3(.49,.43,.37))*.38+vec3(.158,.099,.063),vRoad);" : ""}
         diffuseColor.rgb *= mix(dOff, dRoad, vRoad);
         float rut = texture2D(uRuts, vMapUv).a;                                     // koleiny i ślady opon
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.46, 0.40), rut);`,
@@ -5629,7 +5723,7 @@ uniform sampler2D uDetail; uniform sampler2D uRuts; uniform sampler2D uGravel; v
               `#include <normal_fragment_maps>`,
               `
         vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0;
-        mapN.xy *= normalScale * mix(0.3, ${isDakar ? "0.37" : "1.0"}, vRoad) * (1.0 - 0.6 * texture2D(uRuts, vMapUv).a);   // wyjeżdżone koleiny gładsze
+        mapN.xy *= normalScale * mix(0.3, ${isJelenie ? "(.17+.49*vLoose.x+.78*vLoose.y)" : isDakar ? "0.37" : "1.0"}, vRoad) * (1.0 - 0.6 * texture2D(uRuts, vMapUv).a);   // wyjeżdżone koleiny gładsze
         normal = normalize(tbn * mapN);`,
             )
             .replace(
@@ -5657,6 +5751,10 @@ uniform sampler2D uDetail; uniform sampler2D uRuts; uniform sampler2D uGravel; v
   return ((v.receiveShadow = !0), v);
 })();
 raceScene.add(terrainMesh);
+// Olszyna: liczba widocznych kałuż i plam błota w danej pogodzie jak w plbsz.
+if (classicPhysics)
+  for (const [key, [puddles, mud]] of Object.entries(classicPuddles))
+    if (weatherProfiles[key]) Object.assign(weatherProfiles[key], { puddles, mud });
 var wetZones = (function (e, t) {
     let n = (function (e) {
         let t = 77;
@@ -5669,32 +5767,18 @@ var wetZones = (function (e, t) {
           );
         };
       })(77),
-      r = [],
-      i = (t, i) => {
-        for (let a = 0; a < i; a++) {
-          let o = 60 + Math.floor(((a + 0.15 + n() * 0.7) / i) * (routeSamples - 140)),
-            s = e.pointAt(o),
-            c = e.tangentAt(o),
-            l = (n() - 0.5) * (t === `mud` ? 5 : 8),
-            u = s.x - c.z * l,
-            d = s.z + c.x * l,
-            f = t === `mud` ? 3 + n() * 3 : 1.6 + n() * 1.8,
-            p = t === `mud` ? 3 + n() * 2.6 : 1.4 + n() * 1.6;
-          r.push({
-            type: t,
-            cx: u,
-            cz: d,
-            rx: f,
-            rz: p,
-            tx: c.x,
-            tz: c.z,
-            ph: n() * 6.28,
-            order: a,
-            visible: !0,
-          });
-        }
-      };
-    (i(`puddle`, 26), i(`mud`, 14));
+      // Olszyna: kałuże i błoto dokładnie jak w plbsz. Pozostałe tory: kałuże w nieckach terenu.
+      r = classicPhysics
+        ? (e.data.zones ? e.data.zones.map((z) => ({ ...z, visible: true })) : classicZones(e, routeSamples))
+        : terrainPuddles(e);
+    // Błoto na torach ziemnych nie może przykrywać wyznaczonej tafli.
+    if(!isJelenie && !classicPhysics)for(let k=0;k<14;k++){
+      const index=60+Math.floor(((k+.15+n()*.7)/14)*(routeSamples-140));
+      const p=e.pointAt(index),v=e.tangentAt(index),off=(n()-.5)*5;
+      const cx=p.x-v.z*off,cz=p.z+v.x*off;
+      if(r.some(zone=>zone.type==="puddle" && (zone.cx-cx)**2+(zone.cz-cz)**2<100))continue;
+      r.push({type:"mud",cx,cz,rx:3+n()*3,rz:3+n()*2.6,tx:v.x,tz:v.z,ph:n()*6.28,order:k,visible:true});
+    }
     let a = new L({
       color: 3950415,
       roughness: 0.03,
@@ -5723,27 +5807,30 @@ var wetZones = (function (e, t) {
       let r = [],
         i = [],
         s = [];
-      Math.atan2(n.tx, n.tz);
-      for (let t = 0; t <= 5; t++)
-        for (let a = 0; a <= 28; a++) {
-          let o = (a / 28) * Math.PI * 2,
-            s = t / 5,
-            c = 1 + 0.16 * Math.sin(3 * o + n.ph) + 0.09 * Math.sin(5 * o + n.ph * 1.7),
-            l = Math.cos(o) * n.rx * s * c,
-            u = Math.sin(o) * n.rz * s * c,
-            d = n.cx + l * n.tx - u * n.tz,
-            f = n.cz + l * n.tz + u * n.tx;
-          (r.push(d, e.heightTri(d, f) + (n.type === `puddle` ? 0.07 : 0.06), f),
-            i.push(0.5 + 0.5 * s * Math.cos(o), 0.5 + 0.5 * s * Math.sin(o)));
-        }
-      for (let e = 0; e < 5; e++)
-        for (let t = 0; t < 28; t++) {
-          let n = e * 29 + t,
-            r = n + 1,
-            i = n + 28 + 1,
-            a = i + 1;
-          s.push(n, r, i, r, a, i);
-        }
+      if(n.type==="puddle" && n.position){
+        r=n.position;i=n.uv;s=n.index;
+      }else{
+        for (let t = 0; t <= 5; t++)
+          for (let a = 0; a <= 28; a++) {
+            let o = (a / 28) * Math.PI * 2,
+              s = t / 5,
+              c = 1 + 0.16 * Math.sin(3 * o + n.ph) + 0.09 * Math.sin(5 * o + n.ph * 1.7),
+              l = Math.cos(o) * n.rx * s * c,
+              u = Math.sin(o) * n.rz * s * c,
+              d = n.cx + l * n.tx - u * n.tz,
+              f = n.cz + l * n.tz + u * n.tx;
+            (r.push(d, e.heightTri(d, f) + (n.type === `puddle` ? 0.07 : 0.06), f),
+              i.push(0.5 + 0.5 * s * Math.cos(o), 0.5 + 0.5 * s * Math.sin(o)));
+          }
+        for (let e = 0; e < 5; e++)
+          for (let t = 0; t < 28; t++) {
+            let n = e * 29 + t,
+              r = n + 1,
+              i = n + 28 + 1,
+              a = i + 1;
+            s.push(n, r, i, r, a, i);
+          }
+      }
       let c = new es();
       (c.setAttribute(`position`, new po(r, 3)),
         c.setAttribute(`uv`, new po(i, 2)),
@@ -5763,6 +5850,11 @@ var wetZones = (function (e, t) {
       zoneAt(e, t) {
         for (let n of r) {
           if (!n.visible) continue;
+          if(n.type==="puddle" && n.depthAt){
+            const depth=n.depthAt(e,t);
+            if(depth>0)return {type:n.type,depth};
+            continue;
+          }
           let r = e - n.cx,
             i = t - n.cz;
           if (r * r + i * i > (Math.max(n.rx, n.rz) * 1.3) ** 2) continue;
@@ -5836,7 +5928,7 @@ function fT(e, t, n, r = 30) {
     // Położenie i wysokości koron z pomiarów — chmura punktów lub różnica NMPT i NMT.
     for(const [x,z,height] of raceTrack.data.trees) {
       const y = raceTrack.heightAt(x,z) - 0.1, near = raceTrack.distAt(x,z);
-      if (near < roadHalfWidth + 1.8) continue;
+      if (near < roadHalfWidth + (isJelenie ? 2.45 : 1.8) || onSlab(x,z)) continue;
       if (height < 4.2) {
         c.push({x,y,z,s:height/1.94});
         continue;
@@ -5864,6 +5956,7 @@ function fT(e, t, n, r = 30) {
     (isDakar && (a < -155 || a > Math.max(49, 69 + i*.31))) ||
       (isMX && a < -166) ||
       (isRadom && xw && xw(i,a).r > .255) ||
+      (isJelenie && (onSlab(i,a) || (xw && xw(i,a).r>.345))) ||
       (isKlapowo && (inPond(i,a) || (xw && xw(i,a).r>.29))) ||
       (isLask && ((xw && xw(i,a).r > .27) || (a>0 && i>4))) ||
       Math.abs(i) > (highDetail ? mapHalf-17:isMX ? 248:isO2 ? 258:210) ||
@@ -5987,6 +6080,7 @@ var crowd = (() => {
       raceTrack.distAt(u, d) < roadHalfWidth + 1.8 ||
       fT(u, d, a) < roadHalfWidth + 2.5 ||
       (Sw && Sw(u, d)) ||
+      (isJelenie && onSlab(u,d)) ||
       (isKlapowo && inPond(u,d)) ||
       Math.abs(u) > (highDetail ? mapHalf-17:isO2 ? 248:200) ||
       Math.abs(d) > (highDetail ? mapHalf-17:isO2 ? 248:200)
@@ -6142,6 +6236,12 @@ if (isDakar || isMX || highDetail || isRadom || isO2) {
       ctx.fillStyle="#ff903f";ctx.fillText("MOTOPARK II",1128,117,390);
       ctx.font="bold 36px Arial";ctx.fillStyle="#ffda40";
       ctx.fillText("S T A R T   /   M E T A      ·      2 0 1 7",900,163);
+    }else if(isJelenie) {
+      ctx.font="italic 900 117px Arial";
+      ctx.fillStyle="#fff6e8";ctx.fillText("JELENIE",693,117,466);
+      ctx.fillStyle="#ff9745";ctx.fillText("WRAKI",1124,117,390);
+      ctx.font="bold 34px Arial";ctx.fillStyle="#ffda40";
+      ctx.fillText(baseKey==="jelenie24"?"J E L E N I A   G Ó R A    /    2 0 2 4":"J E L E N I A   G Ó R A    /    2 0 2 5",900,163);
     }else if(isKlapowo) {
       ctx.font="italic 900 106px Arial";
       ctx.fillStyle="#fff6e8";ctx.fillText("WYLEWISKO",717,117,496);
@@ -6188,14 +6288,15 @@ if (isDakar || isMX || highDetail || isRadom || isO2) {
   if(isMX || highDetail || isRadom || isO2){
     // Po obu stronach wjazdu przebieg pętli sygnalizują kierunkowe strzałki na nawierzchni.
     const arrow=panel(256,256,ctx=>{
-      ctx.fillStyle="#ffdd4c";ctx.strokeStyle="#372a1d";ctx.lineWidth=9;
+      ctx.fillStyle=sideStart && raceTrack.approach?"#60c8ff":"#ffdd4c";ctx.strokeStyle="#372a1d";ctx.lineWidth=9;
       ctx.beginPath();ctx.moveTo(128,12);ctx.lineTo(239,126);ctx.lineTo(169,126);
       ctx.lineTo(169,234);ctx.lineTo(87,234);ctx.lineTo(87,126);ctx.lineTo(17,126);
       ctx.closePath();ctx.stroke();ctx.fill();
     });
     arrow.transparent=true;arrow.depthWrite=false;arrow.polygonOffset=true;arrow.polygonOffsetFactor=-3;
-    for(const k of (highDetail?[10,24,routeSamples-11]:isO2?[8,20,routeSamples-13]:isRadom?[8,17,28,routeSamples-15]:[10,18,29,routeSamples-16])){
-      const p=raceTrack.P[k],t=raceTrack.T[k],geom=new ld(2.15,3.8,10,20);
+    const startLane=sideStart && raceTrack.approach;
+    for(const k of (startLane?[-startLane.steps+9,-16]:highDetail?[10,24,routeSamples-11]:isO2?[8,20,routeSamples-13]:isRadom?[8,17,28,routeSamples-15]:[10,18,29,routeSamples-16])){
+      const road=startLane||raceTrack,p=road.pointAt(k),t=road.tangentAt(k),geom=new ld(2.15,3.8,10,20);
       const positions=geom.attributes.position;
       for(let j=0;j<positions.count;j++){
         const dx=positions.getX(j),dz=-positions.getY(j);
@@ -6224,6 +6325,15 @@ if (isDakar || isMX || highDetail || isRadom || isO2) {
           plane.rotation.x=-Math.PI/2;anchor.add(plane);raceScene.add(anchor);
         }
       }
+    }
+  }
+  if(sideStart && raceTrack.approach){
+    const lane=raceTrack.approach, pt=lane.chain[0], t=lane.tangentAt(-lane.steps);
+    const blue=new gs({color:0x42baff,side:2,polygonOffset:true,polygonOffsetFactor:-3});
+    for(const side of [-1,1]){
+      const x=pt.x+side*3.35*t.z,z=pt.z-side*3.35*t.x;
+      const marker=new I(new uu(.15,1.3,.15),blue);
+      marker.position.set(x,raceTrack.heightAt(x,z)+.65,z);raceScene.add(marker);
     }
   }
   const rubber=[],posts=[];
@@ -6267,7 +6377,7 @@ if (isDakar || isMX || highDetail || isRadom || isO2) {
       }
     }
   }
-  if(isDakar || isO2 || highDetail)for(const sign of [-1,1]){
+  if(!isJelenie && (isDakar || isO2 || highDetail))for(const sign of [-1,1]){
     for(let j=-1;j<=1;j++){
       const offset=sign*(roadHalfWidth+1.23);
       stack(first.x+offset*facing.z+facing.x*.78*j,first.z-offset*facing.x+facing.z*.78*j,true);
@@ -6288,7 +6398,7 @@ if (isDakar || isMX || highDetail || isRadom || isO2) {
     const board=new I(new ld(2.4,1.05),chevrons[turn>0?1:0]);
     board.position.set(x,y+1.64,z);board.rotation.y=Math.atan2(from.x-x,from.z-z);raceScene.add(board);
     posts.push([x,y+.72,z]);
-    if(isDakar || (highDetail && curve>.045) || ((isRadom || isO2) && curve>.063))for(let k=-3;k<=3;k++)stack(x+t.x*k*.8,z+t.z*k*.8,k%2===0);
+    if(isDakar || (highDetail && !isJelenie && curve>.045) || ((isRadom || isO2) && curve>.063))for(let k=-3;k<=3;k++)stack(x+t.x*k*.8,z+t.z*k*.8,k%2===0);
   }
   const poles=new il(new uu(.09,1.76,.09),new L({color:0x96928a}),posts.length);
   const tires=new il(new fu(.385,.39,.206,16),new L({roughness:.92}),rubber.length);
@@ -6319,6 +6429,7 @@ for (let e of dT) {
       : Cx.ColliderDesc.ball(e.r).setTranslation(e.x, e.y, e.z);
   gT.set(physicsWorld.createCollider(t.setFriction(0.6).setRestitution(0.1)).handle, e.type);
 }
+if(isJelenie)installWalls(raceTrack,raceScene,Cx,physicsWorld,gT,surface);
 var _T = new Cx.EventQueue(!0);
 // Zabudowa przy torze w Rudzie Śląskiej. Punkty na ortofotomapie z 2015 r.
 // Wymiary rzutów i położenie w pikselach, wymiary detali w metrach.
@@ -6803,8 +6914,9 @@ var gridCount = onlineMode ? 1 : vehicleKeys.length,
     const row=Math.floor(e/2);
     if(isMX) return -Math.min(raceTrack.approach.steps-2, Math.round((20+7.25*row)/raceTrack.spacing));
     if(isRadom) return radomGridIndex(row);
+    if(sideStart && raceTrack.approach) return -raceTrack.approach.steps;
     if(highDetail) return -Math.round((4.8+6.35*row)/raceTrack.spacing);
-    if(isOlszyna) return -(3+6*row);
+    if(isOlszyna) return -(10+9*row);
     if(isO2) return -Math.round((6.3+6.6*row)/raceTrack.spacing);
     return -(8+7*row);
   };
@@ -6815,10 +6927,22 @@ function radomGridIndex(row) {
 function gridPose(e) {
   const idx=gridOffset(e),road=raceTrack.approach||raceTrack,
     n=road.pointAt(idx),r=road.tangentAt(idx),
-    off=(e%2?1:-1)*(isOlszyna?1.57:1.47);
+    off=sideStart?0:(e%2?1:-1)*(isOlszyna?2.4:1.47);
   return {x:n.x-r.z*off,z:n.z+r.x*off,yaw:Math.atan2(r.x,r.z),idx};
 }
 // Wybór innego pojazdu zmienia kolejność. Modele przechowujemy według klucza.
+// Fizyka klasyczna z plbsz: skok zawieszenia 0,9 × długość sprężyny, bez kinematyki wahaczy, własny model opon i napędu.
+const CarClass = classicPhysics
+  ? class extends RaceCar {
+      constructor(...args) {
+        super(...args);
+        for (let k = 0; k < 4; k++) this.vc.setWheelMaxSuspensionTravel(k, this.spec.rest * 0.9);
+      }
+      step(dt) {
+        classicStep(this, dt, roadHalfWidth, rotateVector);
+      }
+    }
+  : RaceCar;
 function assembleGrid() {
   const previous = new Map(raceCars.map((car, k) => [car.vehicleKey, vehicleViews[k]]));
   for (const old of previous.values()) raceScene.remove(old.group);
@@ -6833,7 +6957,7 @@ function assembleGrid() {
       i = r.color,
       a = gridPose(t),
       o = tireSpecs.bighorn;
-    ((raceCars[t] = new RaceCar(Cx, physicsWorld, raceTrack, {
+    ((raceCars[t] = new CarClass(Cx, physicsWorld, raceTrack, {
       x: a.x,
       z: a.z,
       yaw: a.yaw,
@@ -7083,7 +7207,7 @@ function resetWeather(e) {
     (weatherTransition.t = 1),
     (weatherTransition.phase = `clear`),
     (weatherTransition.timer = 35 + Math.random() * 45),
-    wetZones.apply(weatherProfiles[e].puddles, weatherProfiles[e].mud),
+    wetZones.apply(weatherProfiles[e].puddles, isJelenie ? 0 : weatherProfiles[e].mud),
     (weatherTransition.puddlesSet = e),
     applyWeather(interpolateWeather(), !0));
 }
@@ -7198,7 +7322,7 @@ function resetRace() {
     }),
       physicsWorld.step(), holdGrid());
   raceState.lapTimes=[];
-  raceState.lapStart=null;
+  raceState.lapStart=raceTrack.approach?.join ? 0 : null;
   ((raceState.raceTime = 0), (raceState.resultShown = !1), (raceState.token = null));
 }
 async function startRace() {
@@ -7210,6 +7334,7 @@ async function startRace() {
     ((e[raceState.vehicle] = (e[raceState.vehicle] || 0) + 1), pD(`wyscig.picks`, e), sortVehicles());
   }
   (resetRace(),
+    motors.start(),
     (raceState.mode = `countdown`),
     (raceState.countdown = 3),
     mw(`menu`).classList.add(`hidden`),
@@ -7226,6 +7351,7 @@ async function startRace() {
     (raceState.sessionToken = null));
 }
 function showMenu() {
+  motors.stop();
   ((raceState.mode = `menu`),
     mw(`hud`).classList.add(`hidden`),
     mw(`result`).classList.add(`hidden`),
@@ -7233,6 +7359,12 @@ function showMenu() {
     hudMessage(``),
     refreshRanking(),
     resetRace());
+}
+// Kiedy wynik trafił do rankingu (czas_iso z serwera), np. „02.01.27 13:05”.
+function rankingDate(at) {
+  const d = at ? new Date(at) : null;
+  if (!d || isNaN(d)) return ``;
+  return d.toLocaleString(`pl-PL`, { day: `2-digit`, month: `2-digit`, year: `2-digit`, hour: `2-digit`, minute: `2-digit` }).replace(`,`, ``);
 }
 async function refreshRanking(e) {
   let t = raceState.level,
@@ -7250,11 +7382,15 @@ async function refreshRanking(e) {
           n + 1,
           t.name,
           (vehicleCatalog[t.vehicle] || vehicleCatalog.barracuda).name,
+          rankingDate(t.at),
           formatTime(t.ms),
         ]) {
           let t = document.createElement(`td`);
           ((t.textContent = e), i.appendChild(t));
         }
+        // Data dodania wyniku: mniejsza, przygaszona kolumna przed czasem.
+        Object.assign(i.cells[3].style, { opacity: 0.6, fontSize: `11px`, whiteSpace: `nowrap` });
+        i.cells[3].title = t.at ? new Date(t.at).toLocaleString(`pl-PL`) : ``;
         r.appendChild(i);
       }));
   } catch {
@@ -7556,7 +7692,7 @@ function physicsStep(e) {
       (n.zoneGrip = i ? (i.type === `puddle` ? 0.84 - 0.1 * i.depth : 0.74 - 0.14 * i.depth) : 1),
       (n.zoneDrag = i ? (i.type === `puddle` ? 0.03 + 0.09 * i.depth : 0.08 + 0.2 * i.depth) : 0));
     let a = Math.min(1, Math.abs(n.speed || 0) / 12),
-      o = i ? (i.type === `puddle` ? 0.09 : 0.13) : n.onRoad > 0.5 ? 0.0035 : 0.0065;
+      o = onConcrete(r.x,r.z) ? 0 : i ? (i.type === `puddle` ? 0.09 : 0.13) : n.onRoad > 0.5 ? 0.0035 : 0.0065;
     n.dirt = Math.min(0.96, (n.dirt || 0) + o * raceState.dirtMul * a * e);
   }
   (raceCars.forEach((t) => t.step(e)),
@@ -7638,6 +7774,14 @@ uO.width = uO.height = 180;
     t ? e.lineTo(r, i) : e.moveTo(r, i);
   }
   (e.closePath(), e.stroke());
+  for(const ridge of raceTrack.ridges){
+    e.beginPath();
+    ridge.chain.forEach((p,k)=>{
+      const x=(p.x/lO+1)*90,y=(p.z/lO+1)*90;
+      k?e.lineTo(x,y):e.moveTo(x,y);
+    });
+    e.stroke();
+  }
   if(raceTrack.approach){
     e.beginPath();e.strokeStyle="#42baff";e.lineWidth=3;
     raceTrack.approach.chain.forEach((p,k)=>{
@@ -7675,6 +7819,7 @@ function renderFrame(e) {
   if (showroom.active) {
     pO = e;
     mO = 0;
+    motors.studio(e);
     showroom.draw(e);
     requestAnimationFrame(renderFrame);
     return;
@@ -7683,6 +7828,7 @@ function renderFrame(e) {
   ((pO = e), (mO += t));
   let n = 0;
   for (; mO >= 1 / 60 && n++ < 5;) (physicsStep(1 / 60), (mO -= 1 / 60));
+  motors.frame();
   (n >= 5 && (mO = 0),
     (function (e) {
       for (let t = 0; t < iE; t++)
@@ -7708,7 +7854,7 @@ function renderFrame(e) {
             weatherTransition.envT > 2 && (weatherTransition.envT = 0));
           let n = weatherTransition.t > 0.5 ? weatherTransition.to : weatherTransition.from;
           n !== weatherTransition.puddlesSet &&
-            (wetZones.apply(weatherProfiles[n].puddles, weatherProfiles[n].mud),
+            (wetZones.apply(weatherProfiles[n].puddles, isJelenie ? 0 : weatherProfiles[n].mud),
             (weatherTransition.puddlesSet = n));
         } else
           ((weatherTransition.timer -= e),
@@ -7800,12 +7946,16 @@ function renderFrame(e) {
             n.wheelIsInContact(e) && Math.abs(raceCars[t].speed) > 1)
           ) {
             let r = n.wheelContactPoint(e);
-            r && tireMarks.mark(t * 4 + e, r.x, r.z, 0.25 + raceCars[t].slip[e] * 1.5);
+            const skid=raceCars[t].slip[e];
+            if(r && onConcrete(r.x,r.z)){
+              if(skid>.085)tireMarks.mark(t*4+e,r.x,r.z,Math.min(1,skid*1.9));
+              else tireMarks.lift(t*4+e);
+            }else if(r)tireMarks.mark(t*4+e,r.x,r.z,.25+skid*1.5);
           } else tireMarks.lift(t * 4 + e);
           let r = raceCars[t].slip[e];
           if (r > 0.12 && n.wheelIsInContact(e) && Math.random() < 0.55) {
             let i = n.wheelContactPoint(e);
-            if (i) {
+            if (i && !onConcrete(i.x,i.z)) {
               let e = raceCars[t].forward(),
                 n = raceCars[t].input.throttle < 0 ? 1 : -1;
               for (let t = 0; t < 1; t++) {
@@ -7825,11 +7975,11 @@ function renderFrame(e) {
           if (
             n.wheelIsInContact(e) &&
             Math.abs(raceCars[t].speed) > 4 &&
-            (e >= 2 || raceCars[t].onRoad < 1) &&
+            (!isJelenie || !raceCars[t].zone) && (e >= 2 || raceCars[t].onRoad < 1) &&
             Math.random() < 0.28
           ) {
             let r = n.wheelContactPoint(e);
-            if (!r) continue;
+            if (!r || onConcrete(r.x,r.z)) continue;
             let i = raceCars[t].forward(),
               a = Math.abs(raceCars[t].speed);
             emitParticle(
@@ -8056,13 +8206,13 @@ function trackPicker(){
 trackPicker();
 function addRoutePreview(){
   const view=mw("routePreview"),c=view.getContext("2d");
-  view.setAttribute("aria-label",trackInfo.name+" · "+directionLabel+(isKlapowo?". Start i meta na żółtej linii. Wyjazd "+(reverseMode?"na północny wschód.":"na południowy zachód, w stronę stawu."):isLask?". Start i meta na żółtej linii, odcinek przy hali i południowy nawrót.":isRadom?". Start z placu na wschodzie. Wjazd na niebiesko, pętla na czerwono, pomiar na żółtej linii.":isMX?". Wyjazd spod zabudowań, pomiar na żółtej linii.":isO2?". Brama na żółtej linii. Start "+(raceTrack.reverse?"na północ.":"na południe."):""));
+  view.setAttribute("aria-label",trackInfo.name+" · "+directionLabel+(isJelenie?(reverseMode?". Start przy żółtej linii, następnie nawroty na betonowym placu.":". Start na dojeździe z północy, pomiar od żółtej linii."):isKlapowo?(reverseMode?". Start i meta na żółtej linii, wyjazd na północny wschód.":". Start na niebieskim dojeździe w stronę stawu. Pomiar przy żółtej linii."):isLask?". Start i meta na żółtej linii, odcinek przy hali i południowy nawrót.":isRadom?". Start z placu na wschodzie. Wjazd na niebiesko, pętla na czerwono, pomiar na żółtej linii.":isMX?". Wyjazd spod zabudowań, pomiar na żółtej linii.":isO2?". Brama na żółtej linii. Start "+(raceTrack.reverse?"na północ.":"na południe."):""));
   const path=raceTrack.P, origin=path[0], bearing=raceTrack.T[0];
   const draw=()=>{
     if(!view.clientHeight||!view.clientWidth)return;
     const w=view.width=view.clientWidth*3,h=view.height=view.clientHeight*3;
-    const scale=Math.min(w/(isKlapowo?161:isLask?165:isMX?175:isDakar?368:isRadom?312:isO2?485:246),h/(isKlapowo?262:isLask?296:isMX?419:isDakar?179:isRadom?323:isO2?292:235));
-    const offX=w/2-(isLask ? 14 : isMX ? 17 : 0)*scale,offY=h/2-(isKlapowo?-6:isDakar?17:isRadom?9:isMX?28:0)*scale;
+    const scale=Math.min(w/(isJelenie?225:isKlapowo?161:isLask?165:isMX?175:isDakar?368:isRadom?312:isO2?485:246),h/(isJelenie?197:isKlapowo?262:isLask?296:isMX?419:isDakar?179:isRadom?323:isO2?292:235));
+    const offX=w/2-(isJelenie ? 2 : isLask ? 14 : isMX ? 17 : 0)*scale,offY=h/2-(isJelenie?2:isKlapowo?-6:isDakar?17:isRadom?9:isMX?28:0)*scale;
     c.translate(offX,offY);c.scale(scale,scale);
     c.fillStyle="#1d302d";c.fillRect(-offX/scale,-offY/scale,w/scale,h/scale);
     if(bw) c.drawImage(bw,-mapHalf,-mapHalf,2*mapHalf,2*mapHalf);
@@ -8075,19 +8225,22 @@ function addRoutePreview(){
       c.lineWidth=(isMX?4.1:5)*3/scale;c.strokeStyle="#141614cb";c.stroke();
       c.lineWidth=(isMX?2.1:2.45)*3/scale;c.strokeStyle=color;c.stroke();
     }
-    if(isMX||isRadom)line(raceTrack.approach.chain,"#62c6ff",false);
+    if(raceTrack.approach)line(raceTrack.approach.chain,"#62c6ff",false);
+    for(const ridge of raceTrack.ridges)line(ridge.chain,"#ff5642",false);
     line(path,isMX||highDetail||isRadom?"#ff5642":isO2?"#ff7444":"#fff4e8",true);
     if(isMX||highDetail||isRadom||isO2){
       c.save();c.translate(origin.x,origin.z);c.rotate(Math.atan2(bearing.z,bearing.x));
       c.fillStyle="#ffda40";c.fillRect(-5/scale,-27/scale,10/scale,54/scale);c.restore();
     }
-    const idx=highDetail?27:isMX?53:isRadom?34:isO2?19:0, pt=path[idx], dir=raceTrack.T[idx];
+    const idx=highDetail?27:isMX?53:isRadom?34:isO2?19:0, lane=sideStart && raceTrack.approach,
+          pt=lane?lane.chain[10]:path[idx], dir=lane?lane.tangentAt(10-lane.steps):raceTrack.T[idx];
     c.translate(pt.x,pt.z);c.rotate(Math.atan2(dir.z,dir.x));c.scale(3/scale,3/scale);
     c.beginPath();c.moveTo(9,0);c.lineTo(-7,-6);c.lineTo(-4,0);c.lineTo(-7,6);c.closePath();
-    c.fillStyle=isKlapowo?"#62c6ff":(isMX||highDetail||isRadom||isO2)?"#fff":"#ff813e";c.lineWidth=1.5;c.strokeStyle="#231607";c.stroke();c.fill();
+    c.fillStyle=sideStart?"#62c6ff":(isMX||highDetail||isRadom||isO2)?"#fff":"#ff813e";c.lineWidth=1.5;c.strokeStyle="#231607";c.stroke();c.fill();
   };
   if(isMX||highDetail||isRadom||isO2)mw("mapKey").hidden=false;
-  if(isO2||highDetail){
+  if(sideStart && raceTrack.approach)mw("mapKey").children[1].textContent="Start";
+  if(isO2||(highDetail && !raceTrack.approach)){
     mw("mapKey").classList.add("two");
     mw("mapKey").lastElementChild.textContent="Start / meta";
   }
@@ -8097,6 +8250,7 @@ function addRoutePreview(){
 addRoutePreview();
 
 
+const motors = installMotors(raceState,raceCars,preferences);
 const showroom = setupShowroom({
   renderer: renderer3D,
   scene: raceScene,

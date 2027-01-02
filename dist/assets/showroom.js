@@ -187,6 +187,7 @@ export function setupShowroom({ renderer, scene, garage, order, state, cars, vis
       model.dirt.uDamage.value = 0;
     }
     el("srName").textContent = spec.name;
+    el("srStats").dataset.vehicle = selectedKey;
     el("srIndex").textContent = String(index + 1).padStart(2, "0");
     el("srTotal").textContent = String(order.length).padStart(2, "0");
     el("srStats").textContent =

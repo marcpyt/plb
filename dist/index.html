@@ -30,11 +30,12 @@ if (location.protocol === "http:" && !/^(localhost|127\.|192\.168\.|10\.)/.test(
   window.__outsideLabel = android ? "Chrome" : "Safari";
 })();
 </script>
-  <script type="module" crossorigin src="./assets/game.js?v=klapowo2"></script>
+  <script type="module" crossorigin src="./assets/game.js?v=sz5"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CbsBAmSe.css">
   <link rel="stylesheet" href="./assets/showroom.css">
-  <link rel="stylesheet" href="./assets/tracks.css?v=klapowo1">
+  <link rel="stylesheet" href="./assets/tracks.css?v=jw2">
   <link rel="stylesheet" href="./assets/net.css?v=6">
+  <link rel="stylesheet" href="./assets/motors.css?v=m1">
 </head>
 <body>
 <script>
@@ -68,17 +69,26 @@ if (location.protocol === "http:" && !/^(localhost|127\.|192\.168\.|10\.)/.test(
   </div>
   <div id="lapSplit"></div>
   <ol id="standings"></ol>
-  <div id="speedo"><b id="hSpeed">0</b><span>km/h</span></div>
+  <div id="speedo">
+    <div class="gearReadout"><b id="hGear">1</b><span id="driveType">MT</span></div>
+    <div class="digits"><b id="hSpeed">0</b>km/h<small><span id="hRpm">0</span> obr./min</small></div>
+    <div id="rpmBar"><span id="rpmFill"></span></div>
+  </div>
+  <button id="muteDrive" type="button" aria-label="Dźwięk silnika" aria-pressed="true">Silnik ✓</button>
   <canvas id="mini" width="180" height="180"></canvas>
   <div id="msg"></div>
   <div id="micBtn" aria-label="Mikrofon">🎙</div>
   <div id="touch">
+    <div id="shiftPads" class="tgrp gears">
+      <button id="tDown" type="button" class="ts" aria-label="Niższy bieg">−</button>
+      <button id="tUp" type="button" class="ts" aria-label="Wyższy bieg">+</button>
+    </div>
     <div id="steerZone"><div id="steerTrack"><div id="steerKnob"></div><span class="sl">◀</span><span class="sr">▶</span></div></div>
     <div class="tgrp tr"><div class="tb small" data-k="Space">RĘCZ.</div><div class="tb small" data-k="KeyS">HAM.</div><div class="tb big" data-k="KeyW">GAZ</div></div>
     <div class="tgrp tc"><div class="ts" id="tReset">↺ Wróć</div><div class="ts" id="tView">👁 Widok</div><div class="ts" id="tMenu">☰ Menu</div></div>
   </div>
   <div id="rotate"><div>↻<br>Obróć urządzenie do poziomu</div></div>
-  <div id="hint">W/S lub ↑/↓ – gaz/hamulec · A/D lub ←/→ – skręt · Spacja – hamulec ręczny · C – widok (z tyłu / kokpit) · R – wróć na trasę · Esc – menu</div>
+  <div id="hint">W/S – gaz / hamulec · A/D – skręt · Spacja – ręczny · <span id="driveHint"></span> · M – dźwięk · C – widok · R – powrót · Esc – menu</div>
 </div>
 
 <div id="menu" class="panel">
@@ -94,6 +104,8 @@ if (location.protocol === "http:" && !/^(localhost|127\.|192\.168\.|10\.)/.test(
     <button data-track="radom"><span><strong>Radom</strong><small>Start z placu</small></span><svg aria-hidden="true"></svg><b></b></button>
     <button data-track="lask"><span><strong>Wrak Race Łask</strong><small>Torfianka</small></span><svg aria-hidden="true"></svg><b></b></button>
     <button data-track="klapowo"><span><strong>Wylewisko Klapowo</strong><small>LiDAR 2024</small></span><svg aria-hidden="true"></svg><b></b></button>
+    <button data-track="jelenie"><span><strong>Jelenie Wraki</strong><small>Układ z 2025 r.</small></span><svg aria-hidden="true"></svg><b></b></button>
+    <button data-track="jelenie24"><span><strong>Jelenie Wraki 2024</strong><small>Układ z 2024 r.</small></span><svg aria-hidden="true"></svg><b></b></button>
   </div>
   <div class="lbl">Kierunek jazdy</div>
   <div id="direction" role="group" aria-label="Kierunek jazdy">
@@ -109,6 +121,13 @@ if (location.protocol === "http:" && !/^(localhost|127\.|192\.168\.|10\.)/.test(
   <input id="name" maxlength="16" placeholder="Gracz" />
   <div class="lbl">Pojazd</div>
   <div id="vehicles" class="seg wrap"><button data-v="barracuda">Barachłuda</button><button data-v="st4">Padlina</button><button data-v="sruba">Śruba</button><button data-v="pawol">Pawol</button><button data-v="luki">Luki</button><button data-v="wiktorowoz">Wiktorowóz</button><button data-v="bujak">Bujak ST4</button><button data-v="cvtmt">CVT MT</button><button data-v="bakowoz">Bąkowóz</button><button data-v="tomalowoz">Tomalowóz</button><button data-v="kaimek">Kaimek</button><button data-v="jarecki">Jarecki</button></div>
+  <div id="enginePanel">
+    <div id="engineInfo"></div>
+    <div class="soundLine">
+      <label>Silnik <input type="range" min="0" max="100" step="1" value="45" id="volMotor" aria-label="Głośność silnika"></label>
+      <label id="assistBox"><input id="assistToggle" type="checkbox"> Asysta zmiany biegów</label>
+    </div>
+  </div>
   </div>
   <div class="mcol">
   <div class="lbl" id="trackInfo"></div>
@@ -149,6 +168,8 @@ if (location.protocol === "http:" && !/^(localhost|127\.|192\.168\.|10\.)/.test(
     </div>
     <h1 id="srName" aria-live="polite"></h1>
     <p id="srStats"></p>
+    <div id="srEngine"></div>
+    <button id="srListen" type="button">Posłuchaj</button>
   </header>
   <div class="srTools">
     <button id="srPlus" title="Przybliż" aria-label="Przybliż"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>

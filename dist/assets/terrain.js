@@ -79,34 +79,55 @@ export function createTrack(config, count, Curve) {
   });
   // Ujemne indeksy dojazdu istnieją tylko przed pierwszym wjazdem na pętlę.
   // Późniejsze okrążenia korzystają wyłącznie z zamkniętej trasy.
+  function closest([x,z]){
+    let best=Infinity,index=0;
+    for(let k=0;k<count;k++){
+      const d=(points[k].x-x)**2+(points[k].z-z)**2;
+      if(d<best){best=d;index=k}
+    }
+    return index;
+  }
   let approach = null;
-  if (data.entry) {
+  if (data.entry && !(config.reverse && data.entryForwardOnly)) {
+    const join=data.entryJoin ? closest(data.entryJoin) : 0;
     const source = (config.reverse && data.entryReverse) || data.entry;
     const anchors=source.slice(0,-1).map(([x,z])=>new Vector3(x,0,z));
-    anchors.push(new Vector3(points[0].x,0,points[0].z));
+    anchors.push(new Vector3(points[join].x,0,points[join].z));
     const lane=new Curve(anchors,false,"centripetal");
     lane.arcLengthDivisions=512;
     const steps=Math.max(2,Math.round(lane.getLength()/spacing));
     const chain=lane.getSpacedPoints(steps);
     for(const p of chain)p.y=heightAt(p.x,p.z);
-    const lanePoint=i=>i>=0?pointAt(i):chain[Math.max(0,steps+i)];
-    const laneTangent=i=>i>=0?tangentAt(i):lanePoint(i+1).clone().sub(lanePoint(i-1)).setY(0).normalize();
+    const lanePoint=i=>i>=0?pointAt(join+i):chain[Math.max(0,steps+i)];
+    const laneTangent=i=>i>=0?tangentAt(join+i):lanePoint(i+1).clone().sub(lanePoint(i-1)).setY(0).normalize();
     const laneBend=i=>{
-      if(i>=0)return curv[mod(i,count)];
+      if(i>=0)return curv[mod(join+i,count)];
       const a=laneTangent(i-5), b=laneTangent(i+5);
       return Math.abs(Math.atan2(a.x*b.z-a.z*b.x,a.dot(b)))/(10*spacing);
     };
-    approach={pointAt:lanePoint,tangentAt:laneTangent,curvAt:laneBend,steps,spacing,chain,length:lane.getLength()};
+    approach={join,pointAt:lanePoint,tangentAt:laneTangent,curvAt:laneBend,steps,spacing,chain,length:lane.getLength()};
   }
 
+  // Dodatkowe przejazdy po wzniesieniach między wspólnymi punktami pętli.
+  // Każdej próbce objazdu odpowiada jeden indeks dolnej drogi.
+  const ridgeAt=[], ridges=[];
+  for(const path of data.ridges || []){
+    const line=config.reverse ? [...path].reverse() : path;
+    const first=closest(line[0]),last=closest(line[line.length-1]);
+    if(last<=first)throw Error("Przejazd przez wzniesienie przecina metę");
+    const via=line.slice(1,-1).map(([x,z])=>new Vector3(x,0,z));
+    const lane=new Curve([pointAt(first).clone().setY(0),...via,pointAt(last).clone().setY(0)],false,"centripetal");
+    lane.arcLengthDivisions=512;
+    const chain=lane.getSpacedPoints(last-first);
+    chain.forEach((p,j)=>{p.y=heightAt(p.x,p.z);ridgeAt[first+j]=p});
+    ridges.push({first,chain});
+  }
   const dist = new Float32Array(gridArea).fill(100),
     nearest = new Int16Array(gridArea).fill(-1);
   const range = data.distRange || 34;
   // Szczegółowa mapa potrzebuje dystansu tylko w pasie otaczającym jezdnię.
-  for (let k = -(approach?.steps || 0); k < count; k++) {
-    const p = k < 0 ? approach.pointAt(k) : points[k],
-      q = k < 0 ? approach.pointAt(k+1) : pointAt(k + 1),
-      dx = q.x - p.x,
+  function raster(k,p,q) {
+    const dx = q.x - p.x,
       dz = q.z - p.z,
       den = dx * dx + dz * dz || 1;
     const x0 = Math.max(0, Math.floor((p.x + half - range) / cellSize)),
@@ -122,9 +143,14 @@ export function createTrack(config, count, Curve) {
           d2 = (rx - t * dx) ** 2 + (rz - t * dz) ** 2;
         if (d2 < dist[i] * dist[i]) {
           dist[i] = Math.sqrt(d2);
-          nearest[i] = k<0 ? 0 : t > 0.5 ? (k + 1) % count : k;
+          nearest[i] = k<0 ? approach.join : t > 0.5 ? (k + 1) % count : k;
         }
       }
+  }
+  if(approach)for(let k=-approach.steps;k<0;k++)raster(k,approach.pointAt(k),approach.pointAt(k+1));
+  for(let k=0;k<count;k++)raster(k,points[k],pointAt(k+1));
+  for(const {first,chain} of ridges){
+    for(let j=1;j<chain.length;j++)raster(first+j-1,chain[j-1],chain[j]);
   }
   for (let row = 0; row < gridSize; row++)
     for (let col = 0; col < gridSize; col++) {
@@ -149,7 +175,7 @@ export function createTrack(config, count, Curve) {
     heightAt,
     heightTri: heightAt,
     distAt: (x, z) => sample(dist, x, z, false, cellSize, gridCells),
-    approach,
+    approach, ridgeAt, ridges,
     jumps: (data.jumpMeters || []).map(m => ({
       i0: mod(Math.round((config.reverse ? -m : m) / spacing), count), up: 0
     })),
